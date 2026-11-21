@@ -34,6 +34,7 @@ const groups = [
       ["Transactions", "/admin/transactions", CreditCard],
       ["Customers", "/admin/customers", Users],
       ["Rental requests", "/admin/rentals", Car],
+      ["Car service requests", "/admin/car-service", Car],
       ["Tour requests", "/admin/tour-bookings", Ticket],
       ["Charter requests", "/admin/charters", Plane],
     ],
@@ -41,9 +42,11 @@ const groups = [
   {
     label: "Catalog",
     links: [
-      ["Locations", "/admin/locations", MapPin],
+      ["Airport VIP", "/admin/locations", MapPin],
       ["Airlines", "/admin/airlines", Plane],
       ["Rental locations", "/admin/rental-locations", MapPin],
+      ["Rental cars", "/admin/rental-cars", Car],
+      ["Car service fleet", "/admin/cars", Car],
       ["Packages", "/admin/packages", Package],
       ["Tours", "/admin/tours", Compass],
       ["Pages", "/admin/pages", FileText],
@@ -60,11 +63,14 @@ const titles = {
   "/admin/transactions": "Transactions",
   "/admin/customers": "Customers",
   "/admin/rentals": "Rental requests",
+  "/admin/car-service": "Car service requests",
+  "/admin/cars": "Car service fleet",
+  "/admin/rental-cars": "Rental cars",
   "/admin/tour-bookings": "Tour requests",
   "/admin/charters": "Charter requests",
   "/admin/tours": "Tours",
   "/admin/rental-locations": "Rental locations",
-  "/admin/locations": "Locations",
+  "/admin/locations": "Airport VIP",
   "/admin/airlines": "Airlines",
   "/admin/packages": "Packages",
   "/admin/pages": "Airport pages",
@@ -109,7 +115,7 @@ export function Shell({ children }) {
               <p className="px-2 pb-2 text-xs text-muted-foreground">{group.label}</p>
               <div className="flex flex-col gap-1">
                 {group.links.map(([label, href, Icon]) => {
-                  const active = href === "/admin" ? pathname === href : pathname.startsWith(href);
+                  const active = href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
                   return (
                     <Link
                       key={href}

@@ -55,16 +55,23 @@ export default function ReviewsSection() {
   }, { scope: container, dependencies: [loading, reviews] });
 
   if (loading) {
-     return <section className="py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white flex justify-center text-gray-500">Loading reviews...</section>;
+     return <section id="reviews" className="scroll-mt-24 py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white flex justify-center text-gray-500">Loading reviews...</section>;
   }
 
-  if (reviews.length === 0) return null;
+  if (reviews.length === 0) {
+    return (
+      <section id="reviews" className="scroll-mt-24 py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white">
+        <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">What Our VIPs Say</h2>
+        <p className="text-gray-500">Guest reviews will appear here once published in the admin dashboard.</p>
+      </section>
+    );
+  }
 
   const featuredReview = reviews.find(r => r.is_featured) || reviews[0];
   const otherReviews = reviews.filter(r => r.id !== featuredReview.id).slice(0, 4);
 
   return (
-    <section ref={container} className="py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white overflow-hidden">
+    <section id="reviews" ref={container} className="scroll-mt-24 py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white overflow-hidden">
       <div className="flex flex-col lg:flex-row gap-16 items-start">
         {/* Left Hero Review */}
         <div className="review-left lg:w-1/3">

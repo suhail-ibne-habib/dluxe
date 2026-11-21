@@ -85,10 +85,10 @@ export default function LocationsPage() {
 
         <div className="max-w-4xl mx-auto px-4 relative z-10 text-center">
           <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-4 shadow-sm">
-            World's leading Meet & Greet service
+            Airport VIP
           </h1>
           <p className="text-lg text-gray-200 mb-8 font-medium">
-            Enter your airport to see the service cost
+            Enter your airport to see VIP meet &amp; greet options and pricing
           </p>
           
           <div className="relative max-w-2xl mx-auto">

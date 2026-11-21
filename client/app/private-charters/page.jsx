@@ -25,6 +25,8 @@ const emptyForm = {
   tripType: "One Way",
   fromAirport: "St. Maarten – SXM",
   toAirport: "Saint Barths – SBH",
+  fromOtherCountry: "",
+  toOtherCountry: "",
   departureDate: "",
   departureTime: "10:00",
   returnDate: "",
@@ -69,14 +71,26 @@ export default function PrivateChartersPage() {
       setMessage("For same day booking please contact us via WhatsApp.");
       return;
     }
+    if (form.fromAirport === "Other" && !form.fromOtherCountry.trim()) {
+      setMessage("Please enter the country or airport you want to fly from.");
+      return;
+    }
+    if (form.toAirport === "Other" && !form.toOtherCountry.trim()) {
+      setMessage("Please enter the country or airport you want to fly to.");
+      return;
+    }
     setSending(true);
     setMessage("");
     try {
+      const fromAirport = form.fromAirport === "Other" ? `Other – ${form.fromOtherCountry.trim()}` : form.fromAirport;
+      const toAirport = form.toAirport === "Other" ? `Other – ${form.toOtherCountry.trim()}` : form.toAirport;
       const res = await fetch("/api/charter-requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          fromAirport,
+          toAirport,
           passengers: Number(form.passengers),
           hasConnection: Boolean(form.hasConnection),
         }),
@@ -139,18 +153,40 @@ export default function PrivateChartersPage() {
             </div>
 
             <div className="grid gap-5 md:grid-cols-2">
-              <label className="grid gap-2">
-                <FieldLabel>From (Departure Airport) *</FieldLabel>
-                <SelectBox required value={form.fromAirport} onChange={(event) => setField("fromAirport", event.target.value)}>
-                  {airports.map((airport) => <option key={airport}>{airport}</option>)}
-                </SelectBox>
-              </label>
-              <label className="grid gap-2">
-                <FieldLabel>To (Destination Airport) *</FieldLabel>
-                <SelectBox required value={form.toAirport} onChange={(event) => setField("toAirport", event.target.value)}>
-                  {airports.map((airport) => <option key={airport}>{airport}</option>)}
-                </SelectBox>
-              </label>
+              <div className="grid gap-2">
+                <label className="grid gap-2">
+                  <FieldLabel>From (Departure Airport) *</FieldLabel>
+                  <SelectBox required value={form.fromAirport} onChange={(event) => setField("fromAirport", event.target.value)}>
+                    {airports.map((airport) => <option key={airport}>{airport}</option>)}
+                  </SelectBox>
+                </label>
+                {form.fromAirport === "Other" ? (
+                  <input
+                    required
+                    value={form.fromOtherCountry}
+                    onChange={(event) => setField("fromOtherCountry", event.target.value)}
+                    placeholder="Enter country or airport name"
+                    className="h-12 rounded-xl border border-gray-200 px-3 text-sm"
+                  />
+                ) : null}
+              </div>
+              <div className="grid gap-2">
+                <label className="grid gap-2">
+                  <FieldLabel>To (Destination Airport) *</FieldLabel>
+                  <SelectBox required value={form.toAirport} onChange={(event) => setField("toAirport", event.target.value)}>
+                    {airports.map((airport) => <option key={airport}>{airport}</option>)}
+                  </SelectBox>
+                </label>
+                {form.toAirport === "Other" ? (
+                  <input
+                    required
+                    value={form.toOtherCountry}
+                    onChange={(event) => setField("toOtherCountry", event.target.value)}
+                    placeholder="Enter country or airport name"
+                    className="h-12 rounded-xl border border-gray-200 px-3 text-sm"
+                  />
+                ) : null}
+              </div>
             </div>
 
             <div className="grid gap-5 md:grid-cols-2">

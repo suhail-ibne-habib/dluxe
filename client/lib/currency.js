@@ -8,3 +8,9 @@ export function formatMoney(amount, { withCode = false } = {}) {
   if (withCode) return `${CURRENCY_CODE} ${value}`;
   return `${CURRENCY_SYMBOL}${value}`;
 }
+
+export function formatUsd(amount) {
+  const n = Number(amount);
+  const value = Number.isFinite(n) ? n.toLocaleString() : "0";
+  return `$${value}`;
+}

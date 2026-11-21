@@ -7,15 +7,10 @@ import Footer from "@/components/layout/Footer";
 import SameDayNotice from "@/components/booking/SameDayNotice";
 import { isSameDay, todayISO } from "@/lib/booking-dates";
 import { formatMoney } from "@/lib/currency";
+import { absoluteUrl } from "@/lib/media";
 
 const hours = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"));
 const minutes = ["00", "15", "30", "45"];
-
-const placeholderCars = [
-  { name: "Mini Car", pricePerDay: 35.2, transmission: "Manual", seats: 5, imageUrl: "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=900&q=80" },
-  { name: "Economy", pricePerDay: 40, transmission: "Automatic", seats: 5, imageUrl: "https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?auto=format&fit=crop&w=900&q=80" },
-  { name: "Compact", pricePerDay: 44.8, transmission: "Automatic", seats: 5, imageUrl: "https://images.unsplash.com/photo-1619767886558-efdc259cde1a?auto=format&fit=crop&w=900&q=80" },
-];
 
 const emptySearch = {
   pickupLocation: "",
@@ -44,8 +39,9 @@ function SelectBox({ value, onChange, children, required }) {
 
 export default function RentalsPage() {
   const [locations, setLocations] = useState([]);
+  const [fleet, setFleet] = useState([]);
   const [search, setSearch] = useState(emptySearch);
-  const [results, setResults] = useState(placeholderCars);
+  const [results, setResults] = useState(null);
   const [selected, setSelected] = useState(null);
   const [contact, setContact] = useState({ name: "", email: "", phone: "" });
   const [message, setMessage] = useState("");
@@ -56,6 +52,10 @@ export default function RentalsPage() {
       .then((res) => res.json())
       .then((data) => setLocations(Array.isArray(data) ? data : []))
       .catch(() => setLocations([]));
+    fetch("/api/rental-cars")
+      .then((res) => res.json())
+      .then((data) => setFleet(Array.isArray(data) ? data : []))
+      .catch(() => setFleet([]));
   }, []);
 
   function setField(key, value) {
@@ -72,7 +72,7 @@ export default function RentalsPage() {
     }
     setSelected(null);
     setMessage("");
-    setResults(placeholderCars);
+    setResults(fleet);
     document.getElementById("vehicles")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -191,11 +191,14 @@ export default function RentalsPage() {
 
         {results ? (
           <section id="vehicles" className="mt-10">
+            {!results.length ? (
+              <p className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">No rental cars are available right now. Please check back soon or contact us on WhatsApp.</p>
+            ) : null}
             <div className="grid gap-6 md:grid-cols-3">
               {results.map((car) => (
-                <article key={car.name} className="rounded-[24px] bg-white p-4 shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
+                <article key={car.id || car.name} className="rounded-[24px] bg-white p-4 shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
                   <div className="relative overflow-hidden rounded-2xl bg-white">
-                    <img src={car.imageUrl} alt="" className="h-44 w-full object-cover object-center" />
+                    <img src={absoluteUrl(car.imageUrl) || car.imageUrl} alt="" className="h-44 w-full object-cover object-center" />
                     <span className="absolute right-3 top-3 rounded-full bg-[#8fbf3f] px-3 py-1 text-xs font-semibold text-white shadow-sm">{car.name}</span>
                   </div>
                   <h3 className="mt-2 text-xl font-extrabold">{car.name}</h3>

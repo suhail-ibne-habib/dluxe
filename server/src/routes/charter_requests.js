@@ -27,6 +27,8 @@ router.post('/', async (req, res) => {
       tripType: body.tripType,
       fromAirport: body.fromAirport,
       toAirport: body.toAirport,
+      fromOtherCountry: body.fromOtherCountry || '',
+      toOtherCountry: body.toOtherCountry || '',
       departureDate: body.departureDate,
       departureTime: body.departureTime || '',
       returnDate: body.returnDate || '',

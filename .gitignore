@@ -30,3 +30,7 @@ Thumbs.db
 coverage/
 *.tsbuildinfo
 *.zip
+
+# uploaded media
+server/uploads/*
+!server/uploads/.gitkeep

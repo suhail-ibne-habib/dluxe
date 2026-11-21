@@ -5,6 +5,7 @@ import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { formatMoney } from "@/lib/currency";
+import { absoluteUrl } from "@/lib/media";
 
 export default function ToursPage() {
   const [tours, setTours] = useState([]);
@@ -63,7 +64,7 @@ export default function ToursPage() {
           {visible.map((tour) => (
             <Link key={tour.slug} href={`/tours/${tour.slug}`} className="overflow-hidden rounded-[24px] bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
               <div className="relative">
-                <img src={tour.imageUrl} alt="" className="h-48 w-full object-cover" />
+                <img src={absoluteUrl(tour.imageUrl) || tour.imageUrl} alt="" className="h-48 w-full object-cover" />
                 <span className="absolute right-3 top-3 rounded-full bg-[#8fbf3f] px-3 py-1 text-xs font-semibold text-white">{tour.category}</span>
               </div>
               <div className="p-5">

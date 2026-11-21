@@ -12,6 +12,7 @@ import { EditSheet } from "@/components/admin/edit-sheet";
 import { Field, RowActions } from "@/components/admin/fields";
 import { RecordTable } from "@/components/admin/record-table";
 import { useList } from "@/components/admin/use-list";
+import { ImageUploadField } from "@/components/admin/image-upload-field";
 
 const categories = ["Scooter tours", "Scooter rental", "ATV tours", "ATV rental", "Hiking tours"];
 
@@ -114,7 +115,7 @@ export default function ToursAdminPage() {
           <Field label="Description"><textarea {...form.register("description")} rows={5} className="w-full rounded-md border px-3 py-2 text-sm" /></Field>
           <Field label="Duration"><Input {...form.register("duration")} placeholder="3 hours" /></Field>
           <Field label="Price per person" error={form.formState.errors.price?.message}><Input type="number" step="0.01" {...form.register("price")} /></Field>
-          <Field label="Image URL"><Input {...form.register("imageUrl")} placeholder="https://" /></Field>
+          <ImageUploadField label="Tour image" value={form.watch("imageUrl")} onChange={(url) => form.setValue("imageUrl", url)} />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" {...form.register("isActive")} /> Active</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" {...form.register("isPopular")} /> Popular</label>
           <Button type="submit" disabled={form.formState.isSubmitting}>Save changes</Button>

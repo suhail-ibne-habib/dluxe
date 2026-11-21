@@ -27,8 +27,11 @@ async function start() {
   // https://www.better-auth.com/docs/integrations/express
   app.all('/api/auth/*', toNodeHandler(auth));
 
-  app.use(express.json());
+  app.use(express.json({ limit: '12mb' }));
   app.use(express.urlencoded({ extended: true }));
+
+  const { uploadDir } = require('./routes/uploads');
+  app.use('/uploads', express.static(uploadDir));
 
   app.use(attachSession(auth));
 
@@ -58,9 +61,12 @@ async function start() {
   const airlineRoutes = require('./routes/airlines');
   const rentalLocationRoutes = require('./routes/rental_locations');
   const rentalRequestRoutes = require('./routes/rental_requests');
+  const rentalCarRoutes = require('./routes/rental_cars');
   const tourRoutes = require('./routes/tours');
   const tourBookingRoutes = require('./routes/tour_bookings');
   const charterRequestRoutes = require('./routes/charter_requests');
+  const carServiceRoutes = require('./routes/car_service');
+  const uploadRoutes = require('./routes/uploads');
 
   app.use('/api/locations', adminWrites, locationRoutes);
   app.use('/api/reservations', adminUpdates, reservationRoutes);
@@ -74,9 +80,17 @@ async function start() {
   app.use('/api/airlines', adminWrites, airlineRoutes);
   app.use('/api/rental-locations', adminWrites, rentalLocationRoutes);
   app.use('/api/rental-requests', requireAdminOn(['GET', 'PUT', 'PATCH', 'DELETE']), rentalRequestRoutes);
+  app.use('/api/rental-cars', adminWrites, rentalCarRoutes);
   app.use('/api/tours', adminWrites, tourRoutes);
   app.use('/api/tour-bookings', requireAdminOn(['GET', 'PUT', 'PATCH', 'DELETE']), tourBookingRoutes);
   app.use('/api/charter-requests', requireAdminOn(['GET', 'PUT', 'PATCH', 'DELETE']), charterRequestRoutes);
+  app.use('/api/car-service', (req, res, next) => {
+    const publicGetVehicles = req.method === 'GET' && req.path.startsWith('/vehicles');
+    const publicCreateRequest = req.method === 'POST' && req.path === '/requests';
+    if (publicGetVehicles || publicCreateRequest) return next();
+    return requireAdmin(req, res, next);
+  }, carServiceRoutes);
+  app.use('/api/uploads', requireAdmin, uploadRoutes);
 
   app.use((err, req, res, next) => {
     console.error(err.stack);

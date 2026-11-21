@@ -8,6 +8,7 @@ import Footer from "@/components/layout/Footer";
 import SameDayNotice from "@/components/booking/SameDayNotice";
 import { isSameDay, todayISO } from "@/lib/booking-dates";
 import { formatMoney } from "@/lib/currency";
+import { absoluteUrl } from "@/lib/media";
 
 const emptyForm = { date: "", guests: "1", name: "", email: "", phone: "", notes: "" };
 
@@ -74,7 +75,7 @@ export default function TourPage() {
       {tour ? (
         <>
           <header className="relative h-[420px] overflow-hidden">
-            <img src={tour.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <img src={absoluteUrl(tour.imageUrl) || tour.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/30 to-black/55" />
             <div className="relative z-10 mx-auto flex h-full max-w-4xl flex-col items-center justify-center px-6 pt-24 text-center text-white">
               <p className="text-sm font-semibold uppercase tracking-wider text-white/80">{tour.category}</p>
