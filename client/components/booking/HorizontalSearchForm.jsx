@@ -111,7 +111,7 @@ export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj
     setIsSubmitting(true);
     if (data.email) {
       try {
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/leads`, {
+        await fetch(`/api/leads`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data)

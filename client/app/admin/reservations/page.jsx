@@ -1,22 +1,26 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import {
   useReactTable,
   getCoreRowModel,
   getPaginationRowModel,
   getFilteredRowModel,
   getSortedRowModel,
-  flexRender,
 } from '@tanstack/react-table';
-import { Search, Edit, Trash2, ArrowUpDown, Calendar, User, Plane, Wallet, Eye } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Edit, Trash2, Calendar, Plane, Eye } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
+import { adminGet, adminMutate } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
 
 export default function ReservationsAdmin() {
-  const [reservations, setReservations] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: reservations = [], isPending: loading } = useQuery({
+    queryKey: queryKeys.reservations.all,
+    queryFn: () => adminGet('/api/reservations'),
+  });
 
   // We wrap the searchParams usage in a generic way or use it safely
   const searchStr = typeof window !== 'undefined' ? window.location.search : '';
@@ -35,24 +39,25 @@ export default function ReservationsAdmin() {
     paymentStatus: 'Unpaid'
   });
 
-  const fetchReservations = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/reservations`);
-      if (res.ok) {
-        const data = await res.json();
-        setReservations(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch reservations:', error);
-    } finally {
-      setLoading(false);
-    }
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setEditingReservation(null);
   };
 
-  useEffect(() => {
-    fetchReservations();
-  }, []);
+  const updateMutation = useMutation({
+    mutationFn: ({ id, body }) => adminMutate(`/api/reservations/${id}`, { method: 'PATCH', body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.reservations.all });
+      handleCloseModal();
+    },
+    onError: () => alert('Failed to update reservation'),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => adminMutate(`/api/reservations/${id}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.reservations.all }),
+    onError: () => alert('Failed to delete'),
+  });
 
   const handleOpenModal = (reservation) => {
     setEditingReservation(reservation);
@@ -63,48 +68,14 @@ export default function ReservationsAdmin() {
     setIsModalOpen(true);
   };
 
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setEditingReservation(null);
-  };
-
-  const handleSubmitStatus = async (e) => {
+  const handleSubmitStatus = (e) => {
     e.preventDefault();
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/reservations/${editingReservation._id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
-      
-      if (res.ok) {
-        handleCloseModal();
-        fetchReservations();
-      } else {
-        alert('Failed to update reservation');
-      }
-    } catch (error) {
-      console.error('Error updating reservation:', error);
-      alert('An error occurred');
-    }
+    updateMutation.mutate({ id: editingReservation._id, body: formData });
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (!window.confirm('Delete this reservation? This cannot be undone.')) return;
-    
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/reservations/${id}`, {
-        method: 'DELETE'
-      });
-      
-      if (res.ok) {
-        fetchReservations();
-      } else {
-        alert('Failed to delete');
-      }
-    } catch (error) {
-      console.error('Error deleting:', error);
-    }
+    deleteMutation.mutate(id);
   };
 
   const columns = useMemo(() => [

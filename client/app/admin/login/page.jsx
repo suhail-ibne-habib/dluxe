@@ -1,36 +1,42 @@
 "use client";
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { authClient } from '@/lib/auth-client';
 
 export default function AdminLogin() {
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const router = useRouter();
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
+    setLoading(true);
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
+      const { data, error: authError } = await authClient.signIn.email({
+        email,
+        password,
       });
 
-      const data = await res.json();
-
-      if (res.ok) {
-        // Set cookie BEFORE redirecting
-        document.cookie = `adminToken=${data.token}; path=/; max-age=43200; SameSite=Lax;`;
-        window.location.href = '/admin'; // hard redirect so middleware picks up the cookie
-      } else {
-        setError(data.message || 'Login failed');
+      if (authError) {
+        setError(authError.message || 'Login failed');
+        return;
       }
+
+      const role = data?.user?.role;
+      if (role !== 'admin') {
+        await authClient.signOut();
+        setError('Admin access required');
+        return;
+      }
+
+      window.location.href = '/admin';
     } catch (err) {
       setError('An error occurred during login');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -42,7 +48,7 @@ export default function AdminLogin() {
             <svg className="w-8 h-8 text-[#ea580c]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
           </div>
           <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Admin Portal</h1>
-          <p className="text-gray-500 mt-2 font-medium">Verify your credentials to continue</p>
+          <p className="text-gray-500 mt-2 font-medium">Sign in with your admin email</p>
         </div>
 
         {error && (
@@ -53,30 +59,31 @@ export default function AdminLogin() {
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div className="space-y-2">
-            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Username</label>
-            <input 
-              type="text" 
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               className="w-full px-5 py-3.5 border-2 border-gray-200 text-gray-900 rounded-xl focus:border-[#ea580c] focus:ring-0 focus:outline-none transition-colors"
-              required 
+              required
             />
           </div>
           <div className="space-y-2">
             <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Password</label>
-            <input 
-              type="password" 
+            <input
+              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-5 py-3.5 border-2 border-gray-200 text-gray-900 rounded-xl focus:border-[#ea580c] focus:ring-0 focus:outline-none transition-colors"
-              required 
+              required
             />
           </div>
-          <button 
+          <button
             type="submit"
-            className="w-full bg-[#0f172a] hover:bg-[#ea580c] text-white font-bold py-4 rounded-xl transition-colors shadow-lg"
+            disabled={loading}
+            className="w-full bg-[#0f172a] hover:bg-[#ea580c] text-white font-bold py-4 rounded-xl transition-colors shadow-lg disabled:opacity-60"
           >
-            Authenticate & Login
+            {loading ? 'Signing in…' : 'Authenticate & Login'}
           </button>
         </form>
       </div>

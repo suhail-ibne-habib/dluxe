@@ -1,49 +1,55 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { TrendingUp, Users, MapPin, Calendar, ArrowRight } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { TrendingUp, MapPin, Calendar, ArrowRight } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { adminGet } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
+import Skeleton from '@/components/ui/Skeleton';
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState({
-    totalReservations: 0,
-    pendingRequests: 0,
-    activeLocations: 0,
-    recentActivity: []
+  const { data, isPending } = useQuery({
+    queryKey: queryKeys.dashboard,
+    queryFn: async () => {
+      const [reservations, revenue] = await Promise.all([
+        adminGet('/api/reservations'),
+        adminGet('/api/admin/analytics/revenue'),
+      ]);
+      return { reservations, revenue };
+    },
   });
-  const [revenueData, setRevenueData] = useState([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchDashboardData() {
-      try {
-        const [resStats, resRevenue] = await Promise.all([
-          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/reservations`), // Assuming this exists or returns list
-          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/analytics/revenue`)
-        ]);
+  const stats = useMemo(() => {
+    const reservations = data?.reservations ?? [];
+    return {
+      totalReservations: reservations.length,
+      pendingRequests: reservations.filter((r) => r.status === 'Pending').length,
+      recentActivity: reservations.slice(0, 5),
+    };
+  }, [data?.reservations]);
 
-        if (resStats.ok && resRevenue.ok) {
-          const reservations = await resStats.json();
-          const revenue = await resRevenue.json();
+  const revenueData = data?.revenue ?? [];
+  const maxRevenue = Math.max(...revenueData.map((d) => d.total), 1000);
 
-          setStats({
-            totalReservations: reservations.length,
-            pendingRequests: reservations.filter(r => r.status === 'Pending').length,
-            activeLocations: 0, // We'd need another API for this
-            recentActivity: reservations.slice(0, 5)
-          });
-          setRevenueData(revenue);
-        }
-      } catch (err) {
-        console.error("Dashboard fetch error:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchDashboardData();
-  }, []);
-
-  const maxRevenue = Math.max(...revenueData.map(d => d.total), 1000);
+  if (isPending) {
+    return (
+      <div className="text-gray-900 space-y-8">
+        <div>
+          <Skeleton className="h-9 w-72 mb-2" />
+          <Skeleton className="h-5 w-96 max-w-full" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <Skeleton className="h-80 w-full rounded-3xl lg:col-span-2" />
+          <Skeleton className="h-80 w-full rounded-3xl" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="text-gray-900">

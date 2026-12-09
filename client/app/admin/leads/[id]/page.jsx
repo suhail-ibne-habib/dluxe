@@ -1,21 +1,31 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { adminGet } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
+import Skeleton from '@/components/ui/Skeleton';
 
 export default function LeadViewPage() {
   const { id } = useParams();
-  const [lead, setLead] = useState(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/leads/${id}`)
-      .then(r => r.json())
-      .then(d => { setLead(d); setLoading(false); })
-      .catch(e => { console.error(e); setLoading(false); });
-  }, [id]);
+  const { data: lead, isPending } = useQuery({
+    queryKey: queryKeys.leads.detail(id),
+    queryFn: () => adminGet(`/api/leads/${id}`),
+    enabled: !!id,
+  });
 
-  if (loading) return <div className="p-8 text-gray-500">Loading lead profile...</div>;
+  if (isPending) {
+    return (
+      <div className="p-8 max-w-3xl mx-auto space-y-6">
+        <Skeleton className="h-10 w-80" />
+        <Skeleton className="h-72 w-full rounded-3xl" />
+        <Skeleton className="h-5 w-48 mx-auto" />
+      </div>
+    );
+  }
+
   if (!lead || lead.message) return <div className="p-8 text-red-500">Lead not found</div>;
 
   return (

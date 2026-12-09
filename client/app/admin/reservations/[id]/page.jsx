@@ -1,105 +1,109 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { useMemo } from 'react';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Plane, CreditCard, Undo, ShieldCheck, Clock } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { adminGet, adminMutate } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
+import Skeleton from '@/components/ui/Skeleton';
+
 export default function ReservationDetailPage() {
   const { id } = useParams();
-  const router = useRouter();
-  const [reservation, setReservation] = useState(null);
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [updating, setUpdating] = useState(false);
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    fetchReservation();
-    fetchTransactions();
-  }, [id]);
+  const {
+    data: reservation,
+    isPending,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: queryKeys.reservations.detail(id),
+    queryFn: () => adminGet(`/api/reservations/${id}`),
+    enabled: !!id,
+  });
 
-  const fetchTransactions = async () => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/transactions`);
-      if (res.ok) {
-        const data = await res.json();
-        const related = data.filter(t => t.reservationId?._id === id || t.reservationId === id);
-        setTransactions(related);
-      }
-    } catch (err) {
-      console.error("Failed to fetch transactions:", err);
-    }
+  const { data: allTransactions = [] } = useQuery({
+    queryKey: queryKeys.transactions.all,
+    queryFn: () => adminGet('/api/admin/transactions'),
+    enabled: !!id,
+  });
+
+  const transactions = useMemo(
+    () => allTransactions.filter((t) => t.reservationId?._id === id || t.reservationId === id),
+    [allTransactions, id]
+  );
+
+  const invalidateReservation = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.reservations.detail(id) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.reservations.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
   };
 
-  const fetchReservation = async () => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/reservations/${id}`);
-      if (!res.ok) throw new Error("Failed to fetch reservation");
-      const data = await res.ok ? await res.json() : null;
-      setReservation(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const updateStatus = async (newStatus, paymentStatus = null) => {
-    setUpdating(true);
-    try {
+  const updateMutation = useMutation({
+    mutationFn: ({ newStatus, paymentStatus }) => {
       const body = { status: newStatus };
       if (paymentStatus) body.paymentStatus = paymentStatus;
+      return adminMutate(`/api/reservations/${id}`, { method: 'PATCH', body });
+    },
+    onSuccess: () => invalidateReservation(),
+    onError: (err) => alert(err.message),
+  });
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/reservations/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      if (!res.ok) throw new Error("Update failed");
-      await fetchReservation();
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  const handleRefund = async () => {
-    if (!confirm("Are you sure you want to process a refund for this booking? This will also cancel the reservation.")) return;
-    
-    setUpdating(true);
-    try {
-      const lastPayment = transactions.find(t => t.status === 'Succeeded' && t.type === 'Payment');
-      if (!lastPayment) {
-        alert("No successful payment found to refund.");
-        return;
-      }
-
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/transactions/refund`, {
+  const refundMutation = useMutation({
+    mutationFn: (transactionId) =>
+      adminMutate('/api/admin/transactions/refund', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          transactionId: lastPayment._id,
+        body: {
+          transactionId,
           reservationId: id,
-          reason: "Customer requested refund"
-        })
-      });
+          reason: 'Customer requested refund',
+        },
+      }),
+    onSuccess: () => {
+      alert('Refund processed successfully!');
+      invalidateReservation();
+    },
+    onError: (err) => alert(err.message),
+  });
 
-      if (!res.ok) throw new Error("Refund failed");
-      
-      alert("Refund processed successfully!");
-      fetchReservation();
-      fetchTransactions();
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setUpdating(false);
-    }
+  const updating = updateMutation.isPending || refundMutation.isPending;
+
+  const updateStatus = (newStatus, paymentStatus = null) => {
+    updateMutation.mutate({ newStatus, paymentStatus });
   };
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading details...</div>;
-  if (error) return <div className="p-8 text-center text-red-500">Error: {error}</div>;
+  const handleRefund = () => {
+    if (!confirm('Are you sure you want to process a refund for this booking? This will also cancel the reservation.')) return;
+
+    const lastPayment = transactions.find((t) => t.status === 'Succeeded' && t.type === 'Payment');
+    if (!lastPayment) {
+      alert('No successful payment found to refund.');
+      return;
+    }
+    refundMutation.mutate(lastPayment._id);
+  };
+
+  if (isPending) {
+    return (
+      <div className="p-8 max-w-6xl mx-auto space-y-6">
+        <Skeleton className="h-10 w-96" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-6">
+            <Skeleton className="h-48 w-full rounded-2xl" />
+            <Skeleton className="h-72 w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </div>
+          <Skeleton className="h-96 w-full rounded-3xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return <div className="p-8 text-center text-red-500">Error: {error?.message}</div>;
+  }
   if (!reservation) return <div className="p-8 text-center">Reservation not found.</div>;
 
   return (

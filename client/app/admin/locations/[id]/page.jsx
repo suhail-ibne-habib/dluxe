@@ -1,31 +1,33 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { adminGet } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
+import Skeleton from '@/components/ui/Skeleton';
 
 export default function LocationViewPage() {
   const { id } = useParams();
-  const [loc, setLoc] = useState(null);
-  const [packages, setPackages] = useState([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    Promise.all([
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/locations/${id}`).then(r => r.json()),
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/packages`).then(r => r.json())
-    ])
-    .then(([locData, pkgData]) => {
-      setLoc(locData);
-      setPackages((pkgData || []).filter(p => p.isActive));
-      setLoading(false);
-    })
-    .catch(e => { console.error(e); setLoading(false); });
-  }, [id]);
+  const { data: loc, isPending: locPending } = useQuery({
+    queryKey: queryKeys.locations.detail(id),
+    queryFn: () => adminGet(`/api/locations/${id}`),
+    enabled: !!id,
+  });
 
-  if (loading) return <div className="p-8 text-gray-500">Loading location...</div>;
-  if (!loc || loc.message) return <div className="p-8 text-red-500">Location not found</div>;
+  const { data: packagesData = [], isPending: packagesPending } = useQuery({
+    queryKey: queryKeys.packages.all,
+    queryFn: () => adminGet('/api/packages'),
+    enabled: !!id,
+  });
 
-  const isUrl = loc.flagIcon?.startsWith('/') || loc.flagIcon?.startsWith('http');
+  const packages = useMemo(
+    () => (packagesData || []).filter((p) => p.isActive),
+    [packagesData]
+  );
+
+  const isPending = locPending || packagesPending;
 
   const cleanLink = (link) => {
     if (!link) return '';
@@ -33,16 +35,42 @@ export default function LocationViewPage() {
     return link;
   };
 
+  if (isPending) {
+    return (
+      <div className="p-8 max-w-7xl mx-auto space-y-6">
+        <Skeleton className="h-12 w-full max-w-2xl" />
+        <Skeleton className="h-6 w-80" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+          <Skeleton className="h-80 w-full rounded-2xl" />
+          <Skeleton className="h-80 w-full rounded-2xl" />
+          <Skeleton className="h-80 w-full rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!loc || loc.message) return <div className="p-8 text-red-500">Location not found</div>;
+
+  const isUrl = loc.flagIcon?.startsWith('/') || loc.flagIcon?.startsWith('http');
+
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
-      <div className="flex items-center gap-4 border-b border-gray-100 pb-6">
-         <Link href="/admin/locations" className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-           <svg className="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" /></svg>
+      <div className="flex items-center justify-between gap-4 border-b border-gray-100 pb-6">
+         <div className="flex items-center gap-4 min-w-0">
+           <Link href="/admin/locations" className="p-2 hover:bg-gray-100 rounded-full transition-colors shrink-0">
+             <svg className="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" /></svg>
+           </Link>
+           <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight flex items-center gap-4 min-w-0">
+             {isUrl ? <img src={loc.flagIcon} alt="Flag" className="h-8 shadow-sm rounded-sm" /> : <span>{loc.flagIcon}</span>}
+             <span className="truncate">{loc.countryName}</span>
+           </h1>
+         </div>
+         <Link
+           href={`/admin/locations?edit=${loc._id || loc.id}`}
+           className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium bg-[#ea580c] text-white hover:bg-orange-700 h-10 px-4 py-2 shadow shrink-0"
+         >
+           Edit location
          </Link>
-         <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight flex items-center gap-4">
-           {isUrl ? <img src={loc.flagIcon} alt="Flag" className="h-8 shadow-sm rounded-sm" /> : <span>{loc.flagIcon}</span>}
-           {loc.countryName}
-         </h1>
       </div>
       
       <div className="space-y-6">

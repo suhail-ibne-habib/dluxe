@@ -1,58 +1,45 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { Mail, Calendar, User, Search, Filter, Loader2, Info, Eye } from 'lucide-react';
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Mail, Calendar, Search, Info, Eye, RefreshCcw } from 'lucide-react';
 import Link from 'next/link';
+import Skeleton from '@/components/ui/Skeleton';
+import { adminGet, adminMutate } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
 
 export default function LeadsPage() {
-  const [leads, setLeads] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: leads = [], isPending: loading } = useQuery({
+    queryKey: queryKeys.leads.all,
+    queryFn: () => adminGet('/api/leads'),
+  });
   const [searchTerm, setSearchTerm] = useState('');
 
-  useEffect(() => {
-    fetchLeads();
-  }, []);
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }) =>
+      adminMutate(`/api/leads/${id}`, { method: 'PATCH', body: { status } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.leads.all }),
+    onError: () => console.error('Failed to update lead status'),
+  });
 
-  const fetchLeads = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/leads`);
-      if (res.ok) {
-        const data = await res.json();
-        setLeads(data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch leads:', err);
-    } finally {
-      setLoading(false);
-    }
+  const deleteMutation = useMutation({
+    mutationFn: (id) => adminMutate(`/api/leads/${id}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.leads.all }),
+    onError: () => console.error('Failed to delete lead'),
+  });
+
+  const updateLeadStatus = (id, newStatus) => {
+    statusMutation.mutate({ id, status: newStatus });
   };
 
-  const updateLeadStatus = async (id, newStatus) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/leads/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus })
-      });
-      if (res.ok) {
-        setLeads(leads.map(l => l.id === id ? { ...l, status: newStatus } : l));
-      }
-    } catch (err) {
-      console.error('Failed to update lead status:', err);
-    }
-  };
-
-  const deleteLead = async (id) => {
+  const deleteLead = (id) => {
     if (!confirm('Are you sure you want to permanently delete this lead?')) return;
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/leads/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setLeads(leads.filter(l => l.id !== id && l._id !== id));
-      }
-    } catch (err) {
-      console.error('Failed to delete lead:', err);
-    }
+    deleteMutation.mutate(id);
+  };
+
+  const refreshLeads = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.leads.all });
   };
 
   const filteredLeads = leads.filter(lead => {
@@ -100,20 +87,58 @@ export default function LeadsPage() {
             />
           </div>
           <button 
-            onClick={fetchLeads}
+            onClick={refreshLeads}
             className="px-5 py-2.5 bg-white border border-gray-200 rounded-lg text-sm font-semibold hover:bg-gray-50 flex items-center gap-2 transition-colors active:scale-95"
           >
-            <Loader2 className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCcw className="h-4 w-4" />
             Refresh
           </button>
         </div>
       </div>
 
       <div className="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
-        {loading && leads.length === 0 ? (
-          <div className="p-24 flex flex-col items-center justify-center">
-            <Loader2 className="h-10 w-10 text-[#ea580c] animate-spin mb-4" />
-            <p className="text-gray-400 font-medium">Loading your leads...</p>
+        {loading ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-gray-50/50 border-b border-gray-200">
+                  <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider text-center w-16">#</th>
+                  <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Customer Details</th>
+                  <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Departure / Service</th>
+                  <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider text-center">PX</th>
+                  <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider text-center">Status Tracking</th>
+                  <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Date</th>
+                  <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5, 6].map((i) => (
+                  <tr key={i}>
+                    <td className="px-6 py-5"><Skeleton className="h-4 w-4 mx-auto" /></td>
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-3">
+                        <Skeleton className="h-10 w-10 rounded-full shrink-0" />
+                        <div className="flex-1 space-y-2">
+                          <Skeleton className="h-4 w-48" />
+                          <Skeleton className="h-3 w-24" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-5 space-y-2">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-20" />
+                    </td>
+                    <td className="px-6 py-5"><Skeleton className="h-6 w-8 mx-auto rounded-md" /></td>
+                    <td className="px-6 py-5"><Skeleton className="h-8 w-28 mx-auto rounded-full" /></td>
+                    <td className="px-6 py-5"><Skeleton className="h-4 w-24" /></td>
+                    <td className="px-6 py-5 flex justify-end gap-1">
+                      <Skeleton className="h-8 w-8 rounded-lg" />
+                      <Skeleton className="h-8 w-8 rounded-lg" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : filteredLeads.length > 0 ? (
           <div className="overflow-x-auto">

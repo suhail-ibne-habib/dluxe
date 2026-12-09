@@ -1,33 +1,24 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { CreditCard, ArrowUpRight, ArrowDownLeft, Search, Filter, RefreshCcw } from 'lucide-react';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, getFilteredRowModel } from '@tanstack/react-table';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import DataTable from '@/components/ui/DataTable';
+import { adminGet } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
 
 export default function TransactionsPage() {
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: transactions = [], isPending: loading } = useQuery({
+    queryKey: queryKeys.transactions.all,
+    queryFn: () => adminGet('/api/admin/transactions'),
+  });
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    fetchTransactions();
-  }, []);
-
-  const fetchTransactions = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/transactions`);
-      if (res.ok) {
-        const data = await res.json();
-        setTransactions(data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch transactions:', err);
-    } finally {
-      setLoading(false);
-    }
+  const fetchTransactions = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
   };
 
   const filteredTransactions = transactions.filter(t => {

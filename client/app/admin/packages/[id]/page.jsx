@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -8,32 +8,33 @@ import {
   getPaginationRowModel,
   getFilteredRowModel,
   getSortedRowModel,
-  flexRender,
 } from '@tanstack/react-table';
-import { Search, Info, ArrowRight, PlaneTakeoff } from 'lucide-react';
+import { Search, ArrowRight, PlaneTakeoff } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import DataTable from '@/components/ui/DataTable';
+import Skeleton from '@/components/ui/Skeleton';
+import { adminGet } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
 
 export default function PackageViewPage() {
   const { id } = useParams();
-  const [pkg, setPkg] = useState(null);
-  const [locations, setLocations] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [globalFilter, setGlobalFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [sorting, setSorted] = useState([]);
 
-  useEffect(() => {
-    Promise.all([
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/packages/${id}`).then(r => r.json()),
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/locations`).then(r => r.json())
-    ])
-    .then(([pkgData, locData]) => {
-      setPkg(pkgData);
-      setLocations(locData || []);
-      setLoading(false);
-    })
-    .catch(e => { console.error(e); setLoading(false); });
-  }, [id]);
+  const { data: pkg, isPending: pkgPending } = useQuery({
+    queryKey: queryKeys.packages.detail(id),
+    queryFn: () => adminGet(`/api/packages/${id}`),
+    enabled: !!id,
+  });
+
+  const { data: locations = [], isPending: locationsPending } = useQuery({
+    queryKey: queryKeys.locations.all,
+    queryFn: () => adminGet('/api/locations'),
+    enabled: !!id,
+  });
+
+  const isPending = pkgPending || locationsPending;
 
   const airportsData = useMemo(() => {
     if (!pkg || !locations) return [];
@@ -136,7 +137,21 @@ export default function PackageViewPage() {
     initialState: { pagination: { pageSize: 10 } },
   });
 
-  if (loading) return <div className="p-8 text-gray-500">Loading package...</div>;
+  if (isPending) {
+    return (
+      <div className="p-8 max-w-6xl mx-auto space-y-6">
+        <Skeleton className="h-24 w-full rounded-t-2xl" />
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <div className="space-y-6">
+            <Skeleton className="h-64 w-full rounded-2xl" />
+            <Skeleton className="h-48 w-full rounded-2xl" />
+          </div>
+          <Skeleton className="h-96 w-full rounded-2xl lg:col-span-3" />
+        </div>
+      </div>
+    );
+  }
+
   if (!pkg || pkg.message) return <div className="p-8 text-red-500">Package not found</div>;
 
   return (
@@ -246,7 +261,7 @@ export default function PackageViewPage() {
              <DataTable
                 table={table}
                 columns={columns}
-                loading={loading}
+                loading={isPending}
                 emptyText="No airports match your search query."
              />
            </div>

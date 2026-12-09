@@ -1,13 +1,20 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { Search, Plus, Trash2, Edit, Check, X, GripVertical, Eye, Image as ImageIcon } from 'lucide-react';
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, Trash2, Edit, Check, X, Eye } from 'lucide-react';
 import Link from 'next/link';
 import ImageUploader from '@/components/ui/ImageUploader';
+import Skeleton from '@/components/ui/Skeleton';
+import { adminGet, adminMutate } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
 
 export default function PackagesAdmin() {
-  const [packages, setPackages] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: packages = [], isPending: loading } = useQuery({
+    queryKey: queryKeys.packages.all,
+    queryFn: () => adminGet('/api/packages'),
+  });
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPackage, setEditingPackage] = useState(null);
   const [formData, setFormData] = useState({
@@ -21,24 +28,20 @@ export default function PackagesAdmin() {
     order: 0
   });
 
-  const fetchPackages = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/packages`);
-      if (res.ok) {
-        const data = await res.json();
-        setPackages(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch packages:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const saveMutation = useMutation({
+    mutationFn: ({ url, method, body }) => adminMutate(url, { method, body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.packages.all });
+      handleCloseModal();
+    },
+    onError: (err) => alert(err.message || 'Error saving package'),
+  });
 
-  useEffect(() => {
-    fetchPackages();
-  }, []);
+  const deleteMutation = useMutation({
+    mutationFn: (id) => adminMutate(`/api/packages/${id}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.packages.all }),
+    onError: () => console.error('Delete error'),
+  });
 
   const handleOpenModal = (p = null) => {
     if (p) {
@@ -89,44 +92,22 @@ export default function PackagesAdmin() {
     setFormData({ ...formData, features: newFeatures.length > 0 ? newFeatures : [''] });
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     const method = editingPackage ? 'PATCH' : 'POST';
     const url = editingPackage ? `/api/packages/${editingPackage._id}` : '/api/packages';
 
-    // Clean up empty features
     const submissionData = {
       ...formData,
       features: formData.features.filter(f => f.trim() !== '')
     };
 
-    try {
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(submissionData)
-      });
-
-      if (res.ok) {
-        handleCloseModal();
-        fetchPackages();
-      } else {
-        const err = await res.json();
-        alert(err.message || 'Error saving package');
-      }
-    } catch (error) {
-      console.error('Save error:', error);
-    }
+    saveMutation.mutate({ url, method, body: submissionData });
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (!window.confirm('Delete this service level? It may affect existing bookings.')) return;
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/packages/${id}`, { method: 'DELETE' });
-      if (res.ok) fetchPackages();
-    } catch (error) {
-      console.error('Delete error:', error);
-    }
+    deleteMutation.mutate(id);
   };
 
   return (
@@ -147,9 +128,22 @@ export default function PackagesAdmin() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {loading ? (
-          <div className="col-span-full py-20 text-center text-gray-400 font-bold uppercase tracking-widest animate-pulse">
-            Syncing catalog...
-          </div>
+          Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+              <Skeleton className="h-44 w-full rounded-none" />
+              <div className="p-8 flex-1 space-y-4">
+                <Skeleton className="h-7 w-2/3" />
+                <Skeleton className="h-9 w-1/3" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-5/6" />
+                <Skeleton className="h-4 w-4/6" />
+                <div className="flex justify-between pt-6 border-t border-gray-50">
+                  <Skeleton className="h-6 w-16 rounded-full" />
+                  <Skeleton className="h-4 w-12" />
+                </div>
+              </div>
+            </div>
+          ))
         ) : packages.map((p) => (
           <div key={p._id} className="bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl hover:shadow-gray-200/50 transition-all group overflow-hidden flex flex-col">
             {p.image && (

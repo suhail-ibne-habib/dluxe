@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import SafeHtml from "@/components/ui/SafeHtml";
 
 export default function AirportAbout({ title, content, airportName }) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -11,7 +12,7 @@ export default function AirportAbout({ title, content, airportName }) {
         <div className={`relative overflow-hidden transition-all duration-700 ${isExpanded ? "max-h-[2000px]" : "max-h-[250px]"}`}>
           <div className="prose prose-lg max-w-none text-gray-600 font-medium leading-loose space-y-6">
             {content ? (
-              <div dangerouslySetInnerHTML={{ __html: content }} />
+              <SafeHtml html={content} />
             ) : (
               <>
                 <p>

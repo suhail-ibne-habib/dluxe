@@ -1,6 +1,9 @@
 import React from 'react';
 import { flexRender } from '@tanstack/react-table';
 import { Search, ChevronUp, ChevronDown } from 'lucide-react';
+import Skeleton from '@/components/ui/Skeleton';
+
+const SKELETON_ROW_COUNT = 5;
 
 export default function DataTable({ 
   table, 
@@ -55,11 +58,20 @@ export default function DataTable({
           </thead>
           <tbody className="divide-y divide-gray-50">
             {loading ? (
-              <tr>
-                <td colSpan={columns.length} className="h-48 text-center text-gray-400 italic">
-                  {loadingText}
-                </td>
-              </tr>
+              <>
+                <tr className="sr-only">
+                  <td colSpan={columns.length}>{loadingText}</td>
+                </tr>
+                {Array.from({ length: SKELETON_ROW_COUNT }).map((_, rowIdx) => (
+                  <tr key={`skeleton-${rowIdx}`}>
+                    {columns.map((col, colIdx) => (
+                      <td key={col.id || col.accessorKey || colIdx} className="px-6 py-4">
+                        <Skeleton className="h-4 w-full max-w-[12rem]" />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </>
             ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map(row => (
                 <tr key={row.id} className="transition-colors hover:bg-gray-50/80 group">

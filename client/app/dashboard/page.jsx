@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   AlertCircle
 } from 'lucide-react';
+import { authClient } from '@/lib/auth-client';
 
 export default function UserDashboard() {
   const [bookings, setBookings] = useState([]);
@@ -24,25 +25,17 @@ export default function UserDashboard() {
   useEffect(() => {
     const fetchUserData = async () => {
       try {
-        const getCookie = (name) => {
-          const value = `; ${document.cookie}`;
-          const parts = value.split(`; ${name}=`);
-          if (parts.length === 2) return parts.pop().split(';').shift();
-        };
-        const token = getCookie('userToken');
+        const { data: session } = await authClient.getSession();
+        if (!session?.user) {
+          router.push('/login');
+          return;
+        }
+        setUser({ name: session.user.name, email: session.user.email });
 
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/user/bookings`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
+        const res = await fetch('/api/user/bookings', { credentials: 'include' });
         if (res.ok) {
           const data = await res.json();
           setBookings(data);
-          // Simple user derivation for UI
-          if (data.length > 0) {
-            setUser({ name: data[0].customerName, email: data[0].customerEmail });
-          }
         } else {
           router.push('/login');
         }
@@ -57,7 +50,7 @@ export default function UserDashboard() {
   }, [router]);
 
   const handleLogout = async () => {
-    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/logout`, { method: 'POST' });
+    await authClient.signOut();
     router.push('/login');
   };
 

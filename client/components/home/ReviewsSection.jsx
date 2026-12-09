@@ -79,14 +79,14 @@ export default function ReviewsSection() {
           </blockquote>
           <div className="flex items-center gap-4">
             {featuredReview.author_image_url ? (
-              <img src={featuredReview.author_image_url} alt={featuredReview.author_name} className="w-14 h-14 rounded-full object-cover" />
+              <img src={featuredReview.author_image_url} alt={featuredReview.author_name || "Reviewer"} className="w-14 h-14 rounded-full object-cover" />
             ) : (
               <div className="w-14 h-14 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-500">
-                {featuredReview.author_name.split(' ').map(n=>n[0]).join('').substring(0,2).toUpperCase()}
+                {(featuredReview.author_name || "?").split(' ').map(n=>n[0]).join('').substring(0,2).toUpperCase()}
               </div>
             )}
             <div>
-              <h4 className="font-bold text-gray-900">{featuredReview.author_name}</h4>
+              <h4 className="font-bold text-gray-900">{featuredReview.author_name || "Anonymous"}</h4>
               <p className="text-sm text-gray-500">{featuredReview.author_title}</p>
             </div>
           </div>

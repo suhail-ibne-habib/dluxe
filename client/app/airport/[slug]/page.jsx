@@ -1,4 +1,6 @@
 "use client";
+
+import SafeHtml from "@/components/ui/SafeHtml";
 import React, { useEffect, useState, use } from "react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -27,7 +29,7 @@ export default function DynamicAirportPage({ params }) {
   useEffect(() => {
     const fetchPage = async () => {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/airport-pages/${slug}`);
+        const res = await fetch(`/api/airport-pages/${slug}`);
         if (!res.ok) {
           if (res.status === 404) throw new Error("Page not found");
           throw new Error("Failed to load page");
@@ -286,7 +288,7 @@ export default function DynamicAirportPage({ params }) {
       {page.content && (
         <section className="py-16 bg-[#f8fafc]">
           <div className="max-w-7xl mx-auto px-4 md:px-12 prose max-w-none text-gray-600 dynamic-content-block">
-            <div dangerouslySetInnerHTML={{ __html: page.content }}></div>
+            <SafeHtml html={page.content} />
           </div>
         </section>
       )}

@@ -1,77 +1,50 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   useReactTable,
   getCoreRowModel,
   getPaginationRowModel,
   getFilteredRowModel,
   getSortedRowModel,
-  flexRender,
 } from '@tanstack/react-table';
-import { Search, User, Mail, Phone, History, ArrowRight, X, Plane, Calendar, CreditCard } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { User, Mail, Phone, History, ArrowRight, X, Plane, Calendar, CreditCard } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
+import Skeleton from '@/components/ui/Skeleton';
+import { adminGet, adminMutate } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
 
 export default function CustomersAdmin() {
-  const [customers, setCustomers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: customers = [], isPending: loading } = useQuery({
+    queryKey: queryKeys.customers.all,
+    queryFn: () => adminGet('/api/admin/customers'),
+  });
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorted] = useState([]);
   
   // History state
   const [selectedCustomer, setSelectedCustomer] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
 
-  const fetchCustomers = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/customers`);
-      if (res.ok) {
-        const data = await res.json();
-        setCustomers(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch customers:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchHistory = async (email) => {
-    try {
-      setLoadingHistory(true);
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/reservations?email=${encodeURIComponent(email)}`);
-      if (res.ok) {
-        const data = await res.json();
-        setHistory(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch history:', error);
-    } finally {
-      setLoadingHistory(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchCustomers();
-  }, []);
+  const { data: history = [], isPending: loadingHistory } = useQuery({
+    queryKey: [...queryKeys.reservations.all, 'email', selectedCustomer?.email],
+    queryFn: () => adminGet(`/api/reservations?email=${encodeURIComponent(selectedCustomer.email)}`),
+    enabled: !!selectedCustomer?.email,
+  });
 
   const handleViewHistory = (customer) => {
     setSelectedCustomer(customer);
-    fetchHistory(customer.email);
   };
 
-  const deleteCustomer = async (id) => {
+  const deleteMutation = useMutation({
+    mutationFn: (id) => adminMutate(`/api/user/${id}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.customers.all }),
+  });
+
+  const deleteCustomer = (id) => {
     if (!confirm('Are you sure you want to permanently delete this customer? All associated data may be lost.')) return;
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/user/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setCustomers(customers.filter(c => c.id !== id));
-      }
-    } catch (err) {
-      console.error('Failed to delete customer:', err);
-    }
+    deleteMutation.mutate(id);
   };
 
   const columns = useMemo(() => [
@@ -235,7 +208,7 @@ export default function CustomersAdmin() {
                 {loadingHistory ? (
                   <div className="space-y-4">
                     {[1, 2, 3].map(i => (
-                      <div key={i} className="h-32 bg-gray-50 animate-pulse rounded-2xl" />
+                      <Skeleton key={i} className="h-32 w-full rounded-2xl" />
                     ))}
                   </div>
                 ) : history.length > 0 ? (

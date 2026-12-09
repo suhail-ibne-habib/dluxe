@@ -1,24 +1,40 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   useReactTable,
   getCoreRowModel,
   getPaginationRowModel,
   getFilteredRowModel,
   getSortedRowModel,
-  flexRender,
 } from '@tanstack/react-table';
-import { Search, Plus, Edit, Trash2, ArrowUpDown, Eye } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, Edit, Trash2, ArrowUpDown, Eye } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams, useRouter } from 'next/navigation';
 import DataTable from '@/components/ui/DataTable';
+import { adminGet, adminMutate } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
 
 export default function LocationsAdmin() {
-  const [locations, setLocations] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: locations = [], isPending: loading } = useQuery({
+    queryKey: queryKeys.locations.all,
+    queryFn: () => adminGet('/api/locations'),
+  });
+  const { data: packagesData = [] } = useQuery({
+    queryKey: queryKeys.packages.all,
+    queryFn: () => adminGet('/api/packages'),
+  });
+  const servicePackages = useMemo(
+    () => packagesData.filter((p) => p.isActive),
+    [packagesData]
+  );
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
-  const [servicePackages, setServicePackages] = useState([]);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const editQueryHandled = useRef(false);
   
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -40,50 +56,39 @@ export default function LocationsAdmin() {
     return iconStr;
   };
 
-  const fetchLocations = async () => {
-    try {
-      setLoading(true);
-      const ts = new Date().getTime();
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/locations?t=${ts}`, { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        setLocations(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch locations:', error);
-    } finally {
-      setLoading(false);
-    }
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setEditingLocation(null);
   };
 
-  useEffect(() => {
-    fetchLocations();
-    const fetchReferences = async () => {
-      try {
-        const ts = new Date().getTime();
-        const pkgRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/packages?t=${ts}`, { cache: 'no-store' });
-        
-        if (pkgRes.ok) {
-          const data = await pkgRes.json();
-          setServicePackages(data.filter(p => p.isActive));
-        }
-      } catch (err) {
-        console.error('Failed to fetch references:', err);
-      }
-    };
-    fetchReferences();
-  }, []);
+  const saveMutation = useMutation({
+    mutationFn: ({ url, method, body }) => adminMutate(url, { method, body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.locations.all });
+      handleCloseModal();
+    },
+    onError: () => alert('Failed to save location'),
+  });
 
-  const handleOpenModal = (location = null) => {
+  const deleteMutation = useMutation({
+    mutationFn: (id) => adminMutate(`/api/locations/${id}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.locations.all }),
+    onError: () => alert('Failed to delete location'),
+  });
+
+  const handleOpenModal = useCallback((location = null) => {
     if (location) {
       setEditingLocation(location);
       setFormData({
         countryName: location.countryName,
         flagIcon: location.flagIcon,
-        airports: location.airports.map(a => ({ 
-          name: a.name, 
-          link: a.link || a.page_id || '', // fallback to page_id if it existed before 
+        airports: (location.airports || []).map(a => ({
+          id: a.id || a._id || undefined,
+          _id: a._id || a.id || undefined,
+          name: a.name,
+          link: a.link || '',
           note: a.note || '',
+          page_id: a.page_id || '',
           excludedPackages: a.excludedPackages || [],
           customPricing: a.customPricing || []
         }))
@@ -93,16 +98,27 @@ export default function LocationsAdmin() {
       setFormData({
         countryName: '',
         flagIcon: '',
-        airports: [{ name: '', link: '', note: '', excludedPackages: [], customPricing: [] }]
+        airports: [{ name: '', link: '', note: '', page_id: '', excludedPackages: [], customPricing: [] }]
       });
     }
     setIsModalOpen(true);
-  };
+  }, []);
 
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setEditingLocation(null);
-  };
+  // Open edit modal from detail page: /admin/locations?edit=<id>
+  useEffect(() => {
+    if (loading || editQueryHandled.current) return;
+    const editId = searchParams.get('edit');
+    if (!editId || !locations.length) return;
+
+    const match = locations.find(
+      (loc) => String(loc._id || loc.id) === String(editId)
+    );
+    if (match) {
+      editQueryHandled.current = true;
+      handleOpenModal(match);
+      router.replace('/admin/locations', { scroll: false });
+    }
+  }, [loading, locations, searchParams, handleOpenModal, router]);
 
   const handleAirportChange = (index, field, value) => {
     const newAirports = [...formData.airports];
@@ -113,7 +129,7 @@ export default function LocationsAdmin() {
   const addAirportField = () => {
     setFormData({
       ...formData,
-      airports: [...formData.airports, { name: '', link: '', note: '', excludedPackages: [], customPricing: [] }]
+      airports: [...formData.airports, { name: '', link: '', note: '', page_id: '', excludedPackages: [], customPricing: [] }]
     });
   };
 
@@ -155,60 +171,32 @@ export default function LocationsAdmin() {
     setFormData({ ...formData, airports: newAirports });
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    try {
-      const isEditing = !!editingLocation;
-      const url = isEditing 
-        ? `/api/locations/${editingLocation._id || editingLocation.id}` 
-        : `/api/locations`;
-      
-      const method = isEditing ? 'PUT' : 'POST';
-      
-      const payload = {
-        ...formData,
-        airports: formData.airports.map(a => ({
-          ...a,
-          link: a.link,
-          page_id: '' // Clear page_id as it's no longer used
-        }))
-      };
-      
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      
-      if (res.ok) {
-        handleCloseModal();
-        fetchLocations();
-      } else {
-        alert('Failed to save location');
-      }
-    } catch (error) {
-      console.error('Error saving location:', error);
-      alert('An error occurred');
-    }
+    const isEditing = !!editingLocation;
+    const url = isEditing 
+      ? `/api/locations/${editingLocation._id || editingLocation.id}` 
+      : `/api/locations`;
+    
+    const method = isEditing ? 'PUT' : 'POST';
+    
+    const payload = {
+      ...formData,
+      airports: formData.airports.map(a => ({
+        ...a,
+        id: a.id || a._id || undefined,
+        _id: a._id || a.id || undefined,
+        link: a.link,
+        page_id: a.page_id || undefined,
+      }))
+    };
+    
+    saveMutation.mutate({ url, method, body: payload });
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (!window.confirm('Are you sure you want to delete this location?')) return;
-    
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/locations/${id}`, {
-        method: 'DELETE'
-      });
-      
-      if (res.ok) {
-        fetchLocations();
-      } else {
-        alert('Failed to delete location');
-      }
-    } catch (error) {
-      console.error('Error deleting location:', error);
-      alert('An error occurred');
-    }
+    deleteMutation.mutate(id);
   };
 
   // TanStack Table Columns

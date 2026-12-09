@@ -51,12 +51,18 @@ export default function CharterPage() {
       tripType,
       departureCountry: fromCountryFinal,
       destinationCountry: toCountryFinal,
+      fromAirport: fromCountryFinal,
+      toAirport: toCountryFinal,
       departureDate,
       departureTime,
       returnDate: tripType === "round-trip" ? returnDate : null,
       returnTime: tripType === "round-trip" ? returnTime : null,
       passengers,
       aircraftType,
+      name: fullName,
+      email,
+      phone,
+      notes,
       contact: {
         fullName,
         email,
@@ -65,13 +71,22 @@ export default function CharterPage() {
       }
     };
 
-    console.log("Charter Request Submitted:", payload);
-
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const res = await fetch("/api/charter-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || "Could not submit charter request");
+      }
       setIsSubmitted(true);
-    }, 1200);
+    } catch (error) {
+      alert(error.message || "Could not submit charter request");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

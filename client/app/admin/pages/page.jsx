@@ -1,6 +1,10 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import ImageUploader from "@/components/ui/ImageUploader";
+import Skeleton from '@/components/ui/Skeleton';
+import { adminGet, adminMutate } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
 
 const SearchableAirportSelect = ({ locations, value, onChange }) => {
   const [search, setSearch] = useState("");
@@ -104,10 +108,15 @@ const SearchableAirportSelect = ({ locations, value, onChange }) => {
 };
 
 export default function AdminPages() {
-  const [pages, setPages] = useState([]);
-  const [locations, setLocations] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const queryClient = useQueryClient();
+  const { data: pages = [], isPending: loading, isError, error } = useQuery({
+    queryKey: queryKeys.pages.all,
+    queryFn: () => adminGet('/api/airport-pages'),
+  });
+  const { data: locations = [] } = useQuery({
+    queryKey: queryKeys.locations.all,
+    queryFn: () => adminGet('/api/locations'),
+  });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -122,32 +131,20 @@ export default function AdminPages() {
     airport_id: ""
   });
 
-  const fetchPagesAndLocations = async () => {
-    setLoading(true);
-    try {
-      const ts = new Date().getTime();
-      const [pagesRes, locsRes] = await Promise.all([
-        fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/airport-pages?t=${ts}`, { cache: 'no-store' }),
-        fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/locations?t=${ts}`, { cache: 'no-store' })
-      ]);
-      if (!pagesRes.ok) throw new Error('Failed to fetch pages');
-      const data = await pagesRes.json();
-      setPages(data);
+  const saveMutation = useMutation({
+    mutationFn: ({ url, method, body }) => adminMutate(url, { method, body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.pages.all });
+      closeModal();
+    },
+    onError: (err) => alert(err.message),
+  });
 
-      if (locsRes.ok) {
-        const locsData = await locsRes.json();
-        setLocations(locsData);
-      }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchPagesAndLocations();
-  }, []);
+  const deleteMutation = useMutation({
+    mutationFn: (id) => adminMutate(`/api/airport-pages/${id}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pages.all }),
+    onError: (err) => alert('Error: ' + err.message),
+  });
 
   const openModal = (page = null) => {
     if (page) {
@@ -184,47 +181,21 @@ export default function AdminPages() {
     setIsModalOpen(false);
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (!window.confirm("Are you sure you want to delete this page?")) return;
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/airport-pages/${id}`, {
-        method: "DELETE"
-      });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to delete");
-      await fetchPagesAndLocations();
-    } catch (err) {
-      alert("Error: " + err.message);
-    }
+    deleteMutation.mutate(id);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    try {
-      const url = isEditing
-        ? `${process.env.NEXT_PUBLIC_API_URL || ''}/api/airport-pages/${formData.id}`
-        : `${process.env.NEXT_PUBLIC_API_URL || ''}/api/airport-pages`;
-      const method = isEditing ? "PUT" : "POST";
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData)
-      });
-
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.message || "Failed to save page");
-      }
-
-      closeModal();
-      await fetchPagesAndLocations();
-    } catch (err) {
-      alert(err.message);
-    }
+    const url = isEditing
+      ? `/api/airport-pages/${formData.id}`
+      : `/api/airport-pages`;
+    const method = isEditing ? "PUT" : "POST";
+    saveMutation.mutate({ url, method, body: formData });
   };
 
-  if (loading) return <div className="p-8">Loading...</div>;
-  if (error) return <div className="p-8 text-red-500">Error: {error}</div>;
+  if (isError) return <div className="p-8 text-red-500">Error: {error?.message}</div>;
 
   return (
     <div>
@@ -256,7 +227,26 @@ export default function AdminPages() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {pages.map((page) => (
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    <td className="p-4 space-y-2">
+                      <Skeleton className="h-5 w-48" />
+                      <Skeleton className="h-4 w-64 max-w-sm" />
+                    </td>
+                    <td className="p-4 space-y-2">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-24" />
+                    </td>
+                    <td className="p-4"><Skeleton className="h-6 w-20 rounded-full" /></td>
+                    <td className="p-4 flex justify-end gap-4">
+                      <Skeleton className="h-4 w-10" />
+                      <Skeleton className="h-4 w-10" />
+                      <Skeleton className="h-4 w-12" />
+                    </td>
+                  </tr>
+                ))
+              ) : pages.map((page) => (
                 <tr key={page.id} className="hover:bg-gray-50 transition-colors">
                   <td className="p-4">
                     <div className="font-semibold text-gray-900">{page.page_title}</div>
@@ -297,7 +287,7 @@ export default function AdminPages() {
                   </td>
                 </tr>
               ))}
-              {pages.length === 0 && (
+              {!loading && pages.length === 0 && (
                 <tr>
                   <td colSpan="4" className="p-8 text-center text-gray-500">
                     No landing pages found. Click "Add New Page" to create one.

@@ -1,30 +1,45 @@
 import { NextResponse } from 'next/server';
-import { jwtVerify } from 'jose';
 
-// This function can be marked `async` if using `await` inside
+async function getSession(request) {
+  try {
+    const res = await fetch(`${request.nextUrl.origin}/api/auth/get-session`, {
+      headers: {
+        cookie: request.headers.get('cookie') || '',
+      },
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    return res.json();
+  } catch {
+    return null;
+  }
+}
+
 export async function middleware(request) {
-  // 1. Admin Protection
-  if (request.nextUrl.pathname.startsWith('/admin') && request.nextUrl.pathname !== '/admin/login') {
-    const token = request.cookies.get('adminToken')?.value;
-    if (!token) return NextResponse.redirect(new URL('/admin/login', request.url));
-    try {
-      const secret = new TextEncoder().encode(process.env.JWT_SECRET || 'fallback_secret_key');
-      await jwtVerify(token, secret);
-      return NextResponse.next();
-    } catch {
+  const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
+    const session = await getSession(request);
+    if (!session?.user) {
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
+    if (session.user.role !== 'admin') {
+      return NextResponse.redirect(new URL('/admin/login', request.url));
+    }
+    return NextResponse.next();
   }
 
-  // 2. User Dashboard Protection (Handled implicitly by component API fetch)
-  // Removed edge-runtime redundant jose checks which cause redirect loops
+  if (pathname.startsWith('/dashboard')) {
+    const session = await getSession(request);
+    if (!session?.user) {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+    return NextResponse.next();
+  }
 
   return NextResponse.next();
 }
 
-// See "Matching Paths" below to learn more
 export const config = {
-  matcher: [
-    '/admin/:path*'
-  ]
+  matcher: ['/admin/:path*', '/dashboard/:path*'],
 };

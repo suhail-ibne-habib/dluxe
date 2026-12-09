@@ -1,65 +1,72 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { adminGet, adminMutate } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
+import Skeleton from '@/components/ui/Skeleton';
+
+const defaultSettings = {
+  smtp_host: '',
+  smtp_port: '',
+  smtp_user: '',
+  smtp_pass: '',
+  smtp_pass_configured: false,
+  smtp_secure: 'true',
+  mail_from: '',
+  whatsapp_number: '',
+};
 
 export default function SettingsPage() {
-  const [settings, setSettings] = useState({
-    smtp_host: '',
-    smtp_port: '',
-    smtp_user: '',
-    smtp_pass: '',
-    smtp_secure: 'true',
-    mail_from: '',
-    whatsapp_number: ''
-  });
-  const [isSaving, setIsSaving] = useState(false);
+  const queryClient = useQueryClient();
+  const [settings, setSettings] = useState(defaultSettings);
   const [message, setMessage] = useState('');
 
-  useEffect(() => {
-    fetchSettings();
-  }, []);
+  const { data, isPending } = useQuery({
+    queryKey: queryKeys.settings,
+    queryFn: () => adminGet('/api/settings'),
+  });
 
-  const fetchSettings = async () => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/settings`);
-      if (res.ok) {
-        const data = await res.json();
-        setSettings(prev => ({
-            ...prev,
-            ...data
-        }));
-      }
-    } catch (error) {
-      console.error('Failed to load settings', error);
+  useEffect(() => {
+    if (data) {
+      setSettings((prev) => ({
+        ...prev,
+        ...data,
+        smtp_pass: '',
+      }));
     }
-  };
+  }, [data]);
+
+  const saveMutation = useMutation({
+    mutationFn: (body) => adminMutate('/api/settings', { method: 'PUT', body }),
+    onSuccess: () => {
+      setMessage('Settings saved successfully!');
+      queryClient.invalidateQueries({ queryKey: queryKeys.settings });
+    },
+    onError: () => {
+      setMessage('Error saving settings.');
+    },
+  });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setSettings(prev => ({ ...prev, [name]: value }));
+    setSettings((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setIsSaving(true);
     setMessage('');
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/settings`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings)
-      });
-      if (res.ok) {
-        setMessage('Settings saved successfully!');
-      } else {
-        setMessage('Error saving settings.');
-      }
-    } catch (error) {
-      setMessage('Error saving settings.');
-    } finally {
-      setIsSaving(false);
-    }
+    saveMutation.mutate(settings);
   };
+
+  if (isPending) {
+    return (
+      <div className="max-w-4xl mx-auto space-y-6 p-4">
+        <Skeleton className="h-9 w-64" />
+        <Skeleton className="h-[28rem] w-full rounded-xl" />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -140,8 +147,11 @@ export default function SettingsPage() {
                     value={settings.smtp_pass}
                     onChange={handleChange}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#ea580c] focus:border-transparent"
-                    placeholder="••••••••••••"
+                    placeholder={settings.smtp_pass_configured ? 'Leave blank to keep current password' : '••••••••••••'}
                 />
+                {settings.smtp_pass_configured && (
+                  <p className="mt-1 text-xs text-gray-500">A password is already saved. Enter a new one only to replace it.</p>
+                )}
                 </div>
             </div>
             
@@ -175,10 +185,10 @@ export default function SettingsPage() {
         <div className="p-6 bg-gray-50 flex justify-end">
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={saveMutation.isPending}
             className="px-6 py-2 bg-[#ea580c] text-white rounded-lg hover:bg-orange-700 disabled:opacity-50"
           >
-            {isSaving ? 'Saving...' : 'Save Settings'}
+            {saveMutation.isPending ? 'Saving...' : 'Save Settings'}
           </button>
         </div>
 

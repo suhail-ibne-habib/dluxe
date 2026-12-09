@@ -20,8 +20,14 @@ export default function ImageUploader({
   const handleFileUpload = async (file) => {
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setUploadError('Please select a valid image file (PNG, JPG, WebP, etc.)');
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+    if (!allowedTypes.includes(file.type)) {
+      setUploadError('Please select a valid image file (PNG, JPG, WebP, GIF, or AVIF).');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError('File too large. Maximum size is 5 MB.');
       return;
     }
 
@@ -34,6 +40,7 @@ export default function ImageUploader({
 
       const res = await fetch('/api/upload', {
         method: 'POST',
+        credentials: 'include',
         body: formData,
       });
 
@@ -131,7 +138,7 @@ export default function ImageUploader({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,image/gif,image/avif,.jpg,.jpeg,.png,.webp,.gif,.avif"
         onChange={handleFileChange}
         className="hidden"
       />
@@ -208,7 +215,7 @@ export default function ImageUploader({
                 Click to upload from computer <span className="text-gray-400 font-normal">or drag & drop</span>
               </p>
               <p className="text-xs text-gray-400">
-                PNG, JPG, WebP, GIF, SVG (up to 15MB)
+                PNG, JPG, WebP, GIF, AVIF (up to 5MB)
               </p>
             </div>
           )}

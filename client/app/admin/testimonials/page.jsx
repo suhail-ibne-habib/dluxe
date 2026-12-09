@@ -1,11 +1,17 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import ImageUploader from "@/components/ui/ImageUploader";
+import Skeleton from '@/components/ui/Skeleton';
+import { adminGet, adminMutate } from '@/lib/admin-api';
+import { queryKeys } from '@/lib/query-keys';
 
 export default function AdminTestimonials() {
-  const [testimonials, setTestimonials] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const queryClient = useQueryClient();
+  const { data: testimonials = [], isPending: loading, isError, error } = useQuery({
+    queryKey: queryKeys.testimonials.all,
+    queryFn: () => adminGet('/api/testimonials'),
+  });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -20,37 +26,33 @@ export default function AdminTestimonials() {
     is_published: true
   });
 
-  const fetchTestimonials = async () => {
-    setLoading(true);
-    try {
-      const ts = new Date().getTime();
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/testimonials?t=${ts}`, { cache: 'no-store' });
-      if (!res.ok) throw new Error('Failed to fetch testimonials');
-      const data = await res.json();
-      setTestimonials(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const saveMutation = useMutation({
+    mutationFn: ({ url, method, body }) => adminMutate(url, { method, body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.testimonials.all });
+      closeModal();
+    },
+    onError: (err) => alert(err.message),
+  });
 
-  useEffect(() => {
-    fetchTestimonials();
-  }, []);
+  const deleteMutation = useMutation({
+    mutationFn: (id) => adminMutate(`/api/testimonials/${id}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.testimonials.all }),
+    onError: (err) => alert('Error: ' + err.message),
+  });
 
   const openModal = (testimonial = null) => {
     if (testimonial) {
       setIsEditing(true);
       setFormData({
         id: testimonial.id,
-        author_name: testimonial.author_name || "",
-        author_title: testimonial.author_title || "",
-        author_image_url: testimonial.author_image_url || "",
+        author_name: testimonial.author_name || testimonial.authorName || "",
+        author_title: testimonial.author_title || testimonial.authorTitle || "",
+        author_image_url: testimonial.author_image_url || testimonial.authorImageUrl || "",
         content: testimonial.content || "",
         rating: testimonial.rating || 5,
-        is_featured: !!testimonial.is_featured,
-        is_published: !!testimonial.is_published
+        is_featured: !!(testimonial.is_featured ?? testimonial.isFeatured),
+        is_published: !!(testimonial.is_published ?? testimonial.isPublished)
       });
     } else {
       setIsEditing(false);
@@ -72,47 +74,21 @@ export default function AdminTestimonials() {
     setIsModalOpen(false);
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (!window.confirm("Are you sure you want to delete this testimonial?")) return;
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/testimonials/${id}`, {
-        method: "DELETE"
-      });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to delete");
-      await fetchTestimonials();
-    } catch (err) {
-      alert("Error: " + err.message);
-    }
+    deleteMutation.mutate(id);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    try {
-      const url = isEditing
-        ? `${process.env.NEXT_PUBLIC_API_URL || ''}/api/testimonials/${formData.id}`
-        : `${process.env.NEXT_PUBLIC_API_URL || ''}/api/testimonials`;
-      const method = isEditing ? "PUT" : "POST";
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData)
-      });
-
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.message || "Failed to save testimonial");
-      }
-
-      closeModal();
-      await fetchTestimonials();
-    } catch (err) {
-      alert(err.message);
-    }
+    const url = isEditing
+      ? `/api/testimonials/${formData.id}`
+      : `/api/testimonials`;
+    const method = isEditing ? "PUT" : "POST";
+    saveMutation.mutate({ url, method, body: formData });
   };
 
-  if (loading) return <div className="p-8">Loading...</div>;
-  if (error) return <div className="p-8 text-red-500">Error: {error}</div>;
+  if (isError) return <div className="p-8 text-red-500">Error: {error?.message}</div>;
 
   return (
     <div>
@@ -144,19 +120,50 @@ export default function AdminTestimonials() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {testimonials.map((testimonial) => (
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    <td className="p-4">
+                      <div className="flex items-center gap-3">
+                        <Skeleton className="h-12 w-12 rounded-full shrink-0" />
+                        <div className="space-y-2 flex-1">
+                          <Skeleton className="h-4 w-32" />
+                          <Skeleton className="h-3 w-24" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="p-4"><Skeleton className="h-16 w-full max-w-md" /></td>
+                    <td className="p-4"><Skeleton className="h-6 w-24 rounded-full" /></td>
+                    <td className="p-4 flex justify-end gap-4">
+                      <Skeleton className="h-4 w-10" />
+                      <Skeleton className="h-4 w-12" />
+                    </td>
+                  </tr>
+                ))
+              ) : testimonials.map((testimonial) => {
+                const authorName = testimonial.author_name || testimonial.authorName || "Unknown";
+                const authorTitle = testimonial.author_title || testimonial.authorTitle || "Verified Traveler";
+                const authorImage = testimonial.author_image_url || testimonial.authorImageUrl || "";
+                const initials = authorName
+                  .split(" ")
+                  .map((n) => n[0])
+                  .join("")
+                  .substring(0, 2)
+                  .toUpperCase();
+
+                return (
                 <tr key={testimonial.id} className="hover:bg-gray-50 transition-colors">
                   <td className="p-4 flex items-center gap-3">
-                    {testimonial.author_image_url ? (
-                      <img src={testimonial.author_image_url} alt={testimonial.author_name} className="w-10 h-10 rounded-full object-cover" />
+                    {authorImage ? (
+                      <img src={authorImage} alt={authorName} className="w-10 h-10 rounded-full object-cover" />
                     ) : (
                       <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 font-bold text-sm">
-                        {testimonial.author_name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+                        {initials}
                       </div>
                     )}
                     <div>
-                      <div className="font-semibold text-gray-900">{testimonial.author_name}</div>
-                      <div className="text-xs text-gray-500">{testimonial.author_title || "Verified Traveler"}</div>
+                      <div className="font-semibold text-gray-900">{authorName}</div>
+                      <div className="text-xs text-gray-500">{authorTitle}</div>
                     </div>
                   </td>
                   <td className="p-4">
@@ -196,8 +203,9 @@ export default function AdminTestimonials() {
                     </button>
                   </td>
                 </tr>
-              ))}
-              {testimonials.length === 0 && (
+                );
+              })}
+              {!loading && testimonials.length === 0 && (
                 <tr>
                   <td colSpan="4" className="p-8 text-center text-gray-500">
                     No testimonials found. Click "Add Testimonial" to create one.
