@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import {
   useReactTable,
   getCoreRowModel,
@@ -13,10 +13,26 @@ import { Plus, Edit, Trash2, ArrowUpDown, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import DataTable from '@/components/ui/DataTable';
+import Skeleton from '@/components/ui/Skeleton';
 import { adminGet, adminMutate } from '@/lib/admin-api';
 import { queryKeys } from '@/lib/query-keys';
 
-export default function LocationsAdmin() {
+export default function LocationsAdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-6">
+          <Skeleton className="h-9 w-64" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </div>
+      }
+    >
+      <LocationsAdmin />
+    </Suspense>
+  );
+}
+
+function LocationsAdmin() {
   const queryClient = useQueryClient();
   const { data: locations = [], isPending: loading } = useQuery({
     queryKey: queryKeys.locations.all,
