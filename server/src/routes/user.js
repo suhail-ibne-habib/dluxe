@@ -50,7 +50,7 @@ router.post('/', requireAdmin, async (req, res) => {
     });
 
     if (isPasswordTemp) {
-      const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:3000';
+      const clientOrigin = (process.env.CLIENT_ORIGIN || 'http://localhost:3000').split(',')[0].trim();
       await auth.api.requestPasswordReset({
         body: {
           email,
@@ -125,7 +125,7 @@ router.patch('/:id', requireAdmin, async (req, res) => {
               headers: fromNodeHeaders(req.headers),
             })
             .catch(() => null);
-          const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:3000';
+          const clientOrigin = (process.env.CLIENT_ORIGIN || 'http://localhost:3000').split(',')[0].trim();
           await auth.api.requestPasswordReset({
             body: {
               email: user.email,

@@ -43,7 +43,7 @@ async function resolveMailFrom() {
 }
 
 const sendWelcomeEmail = async (email, name) => {
-  const appOrigin = process.env.FRONTEND_URL || process.env.CLIENT_ORIGIN || 'http://localhost:3000';
+  const appOrigin = process.env.FRONTEND_URL || (process.env.CLIENT_ORIGIN || '').split(',')[0].trim() || 'http://localhost:3000';
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
       <div style="text-align: center; padding: 20px 0; background-color: #111827;">
@@ -146,7 +146,7 @@ const sendLeadEmail = async (email, serviceType, packages) => {
         </p>
         <div style="margin: 30px 0;">${packagesHtml}</div>
         <div style="text-align: center; margin: 40px 0;">
-          <a href="${process.env.FRONTEND_URL || process.env.CLIENT_ORIGIN || 'http://localhost:3000'}/" style="background-color: #ea580c; color: white; text-decoration: none; padding: 14px 28px; border-radius: 6px; font-weight: bold; font-size: 16px; display: inline-block;">Complete Your Booking</a>
+          <a href="${process.env.FRONTEND_URL || (process.env.CLIENT_ORIGIN || '').split(',')[0].trim() || 'http://localhost:3000'}/" style="background-color: #ea580c; color: white; text-decoration: none; padding: 14px 28px; border-radius: 6px; font-weight: bold; font-size: 16px; display: inline-block;">Complete Your Booking</a>
         </div>
       </div>
     </div>

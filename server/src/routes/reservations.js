@@ -72,7 +72,7 @@ async function ensureCustomerAccount({ name, email, phone }) {
   if (existing) return;
 
   const auth = getAuth();
-  const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:3000';
+  const clientOrigin = (process.env.CLIENT_ORIGIN || 'http://localhost:3000').split(',')[0].trim();
   const tempPassword = `${crypto.randomBytes(16).toString('hex')}Aa1!`;
   await auth.api.signUpEmail({
     body: {

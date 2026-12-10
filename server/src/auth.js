@@ -22,14 +22,20 @@ async function initAuth(db, client) {
     return withProtocol.replace(/\/+$/, '');
   };
 
-  const clientOrigin = normalizeOrigin(process.env.CLIENT_ORIGIN, 'http://localhost:3000');
-  const baseURL = normalizeOrigin(process.env.BETTER_AUTH_URL, clientOrigin);
+  // CLIENT_ORIGIN may list several comma-separated origins (e.g. apex + www).
+  const clientOrigins = (process.env.CLIENT_ORIGIN || '')
+    .split(',')
+    .map((o) => normalizeOrigin(o, ''))
+    .filter(Boolean);
+  if (clientOrigins.length === 0) clientOrigins.push('http://localhost:3000');
+
+  const baseURL = normalizeOrigin(process.env.BETTER_AUTH_URL, clientOrigins[0]);
 
   authInstance = betterAuth({
     database: mongodbAdapter(db, { client }),
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL,
-    trustedOrigins: [clientOrigin],
+    trustedOrigins: [...new Set([baseURL, ...clientOrigins])],
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,

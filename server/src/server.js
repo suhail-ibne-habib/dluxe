@@ -7,7 +7,10 @@ const { authLimiter } = require('./middleware/rateLimit');
 const { sendError } = require('./utils/httpError');
 
 const PORT = process.env.PORT || 5000;
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:3000';
+const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN || 'http://localhost:3000')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 async function start() {
   const { client, db } = await connectMongo();
@@ -18,7 +21,7 @@ async function start() {
 
   app.use(
     cors({
-      origin: CLIENT_ORIGIN,
+      origin: CLIENT_ORIGINS,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       credentials: true,
     })
