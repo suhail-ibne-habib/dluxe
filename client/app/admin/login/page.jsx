@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth-client';
 
 export default function AdminLogin() {
@@ -8,6 +8,13 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('reason') === 'session') {
+      setError('Your session could not be verified. Please sign in again.');
+    }
+  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();
