@@ -1,5 +1,21 @@
 /** @type {import('next').NextConfig} */
-const API_ORIGIN = process.env.API_ORIGIN || 'http://localhost:5000';
+
+// Tolerate env values without a protocol (e.g. "api.example.com").
+function normalizeOrigin(value, fallback) {
+  const raw = (value || '').trim();
+  if (!raw) return fallback;
+  const withProtocol = /^https?:\/\//i.test(raw)
+    ? raw
+    : `${/^(localhost|127\.0\.0\.1)(:|\/|$)/i.test(raw) ? 'http' : 'https'}://${raw}`;
+  try {
+    new URL(withProtocol);
+  } catch {
+    return fallback;
+  }
+  return withProtocol.replace(/\/+$/, '');
+}
+
+const API_ORIGIN = normalizeOrigin(process.env.API_ORIGIN, 'http://localhost:5000');
 
 const nextConfig = {
   images: {

@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
+import { normalizeUrl } from '@/lib/normalize-url';
 
-const API_ORIGIN = process.env.API_ORIGIN || 'http://localhost:5000';
+const API_ORIGIN = normalizeUrl(process.env.API_ORIGIN, 'http://localhost:5000');
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const UPLOAD_WINDOW_MS = 15 * 60 * 1000;
 const UPLOAD_LIMIT = 30;

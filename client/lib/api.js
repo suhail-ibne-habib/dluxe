@@ -1,4 +1,6 @@
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+import { normalizeUrl } from '@/lib/normalize-url';
+
+export const API_BASE_URL = normalizeUrl(process.env.NEXT_PUBLIC_API_URL, 'http://localhost:5000/api');
 
 function resolveUrl(endpoint) {
   const base = API_BASE_URL.replace(/\/$/, '');

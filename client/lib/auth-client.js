@@ -2,9 +2,13 @@
 
 import { createAuthClient } from 'better-auth/react';
 import { adminClient } from 'better-auth/client/plugins';
+import { normalizeUrl } from '@/lib/normalize-url';
 
 export const authClient = createAuthClient({
-  baseURL: typeof window !== 'undefined' ? window.location.origin : process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+  baseURL:
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : normalizeUrl(process.env.NEXT_PUBLIC_APP_URL),
   plugins: [adminClient()],
 });
 
