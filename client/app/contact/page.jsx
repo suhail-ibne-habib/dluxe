@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import { Mail, Phone, MapPin, Clock, Send, CheckCircle2, MessageSquare, Loader2, Sparkles } from "lucide-react";
+import { Mail, Phone, Clock, Send, CheckCircle2, MessageSquare, Loader2, Sparkles } from "lucide-react";
 
 export default function ContactPage() {
   const [phoneNumber, setPhoneNumber] = useState('590690695079');
@@ -27,9 +27,9 @@ export default function ContactPage() {
         const res = await fetch(`/api/settings`);
         if (res.ok) {
           const data = await res.json();
-          if (data.whatsapp) {
-            setPhoneNumber(data.whatsapp.replace(/[^\d+]/g, ''));
-            setDisplayNumber(data.whatsapp);
+          if (data.whatsapp_number) {
+            setPhoneNumber(data.whatsapp_number.replace(/[^\d+]/g, ''));
+            setDisplayNumber(data.whatsapp_number);
           }
         }
       } catch (e) {}
@@ -114,17 +114,6 @@ export default function ContactPage() {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Email Inquiries</span>
                     <h4 className="text-base font-bold text-gray-900">reservations@usvipservices.com</h4>
                     <p className="text-xs text-gray-500 mt-0.5">For formal quotes and corporate itineraries</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100">
-                  <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-                    <MapPin className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Primary Hubs</span>
-                    <h4 className="text-sm font-bold text-gray-900">SXM (Sint Maarten) & SBH (Saint Barthélemy)</h4>
-                    <p className="text-xs text-gray-500 mt-0.5">Serving 150+ international gateways</p>
                   </div>
                 </div>
 

@@ -17,9 +17,9 @@ export default function Navbar() {
         const res = await fetch(`/api/settings`);
         if (res.ok) {
           const data = await res.json();
-          if (data.whatsapp) {
-            setPhoneNumber(data.whatsapp.replace(/[^\d+]/g, ''));
-            setDisplayNumber(data.whatsapp);
+          if (data.whatsapp_number) {
+            setPhoneNumber(data.whatsapp_number.replace(/[^\d+]/g, ''));
+            setDisplayNumber(data.whatsapp_number);
           }
         }
       } catch (e) { }

@@ -100,7 +100,7 @@ async function seed() {
 
   if ((await Setting.countDocuments()) === 0) {
     await Setting.insertMany([
-      { key: 'whatsapp', value: '+10000000000' },
+      { key: 'whatsapp_number', value: '+590 690 69 50 79' },
       { key: 'logo', value: '/logo.png' },
     ]);
   }
