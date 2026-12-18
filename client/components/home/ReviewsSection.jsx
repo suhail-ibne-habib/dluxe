@@ -1,23 +1,38 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(ScrollTrigger);
 
+function scrollToReviews() {
+  if (typeof window === "undefined") return;
+  if (window.location.hash !== "#reviews") return;
+  const el = document.getElementById("reviews");
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 export default function ReviewsSection() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const container = useRef(null);
 
+  const ensureHashScroll = useCallback(() => {
+    // Wait a frame so layout (and nav offset) settle after content mounts.
+    requestAnimationFrame(() => {
+      scrollToReviews();
+    });
+  }, []);
+
   useEffect(() => {
     const fetchReviews = async () => {
       try {
-        const res = await fetch('/api/testimonials');
+        const res = await fetch("/api/testimonials");
         if (res.ok) {
           const data = await res.json();
-          setReviews(data.filter(t => t.is_published));
+          setReviews(Array.isArray(data) ? data.filter((t) => t.is_published !== false) : []);
         }
       } catch (err) {
         console.error("Failed to load generic reviews:", err);
@@ -27,6 +42,19 @@ export default function ReviewsSection() {
     };
     fetchReviews();
   }, []);
+
+  // Re-scroll after load: hash targets can miss if #reviews mounted late.
+  useEffect(() => {
+    if (loading) return;
+    ensureHashScroll();
+  }, [loading, ensureHashScroll]);
+
+  // Same-page /#reviews clicks (Next Link often won't re-scroll).
+  useEffect(() => {
+    const onHashChange = () => ensureHashScroll();
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [ensureHashScroll]);
 
   useGSAP(() => {
     if (loading || reviews.length === 0) return;
@@ -55,13 +83,33 @@ export default function ReviewsSection() {
   }, { scope: container, dependencies: [loading, reviews] });
 
   if (loading) {
-     return <section className="py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white flex justify-center text-gray-500">Loading reviews...</section>;
+    return (
+      <section
+        id="reviews"
+        className="scroll-mt-24 py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white flex justify-center text-gray-500"
+      >
+        Loading reviews...
+      </section>
+    );
   }
 
-  if (reviews.length === 0) return null;
+  if (reviews.length === 0) {
+    return (
+      <section
+        id="reviews"
+        className="scroll-mt-24 py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white overflow-hidden"
+      >
+        <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">What Our VIPs Say</h2>
+        <p className="text-gray-500 max-w-xl">
+          Client reviews will appear here once published. Check back soon, or contact us to share your experience.
+        </p>
+      </section>
+    );
+  }
 
-  const featuredReview = reviews.find(r => r.is_featured) || reviews[0];
-  const otherReviews = reviews.filter(r => r.id !== featuredReview.id).slice(0, 4);
+  const featuredReview = reviews.find((r) => r.is_featured) || reviews[0];
+  const featuredId = featuredReview.id || featuredReview._id;
+  const otherReviews = reviews.filter((r) => (r.id || r._id) !== featuredId).slice(0, 4);
 
   return (
     <section id="reviews" ref={container} className="py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white overflow-hidden scroll-mt-24">
@@ -75,14 +123,14 @@ export default function ReviewsSection() {
             ))}
           </div>
           <blockquote className="text-2xl font-light text-gray-600 italic mb-8 leading-snug">
-            "{featuredReview.content}"
+            &ldquo;{featuredReview.content}&rdquo;
           </blockquote>
           <div className="flex items-center gap-4">
             {featuredReview.author_image_url ? (
               <img src={featuredReview.author_image_url} alt={featuredReview.author_name || "Reviewer"} className="w-14 h-14 rounded-full object-cover" />
             ) : (
               <div className="w-14 h-14 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-500">
-                {(featuredReview.author_name || "?").split(' ').map(n=>n[0]).join('').substring(0,2).toUpperCase()}
+                {(featuredReview.author_name || "?").split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase()}
               </div>
             )}
             <div>
@@ -96,8 +144,8 @@ export default function ReviewsSection() {
         <div className="reviews-grid lg:w-2/3 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           <div className="space-y-6">
             {otherReviews.filter((_, i) => i % 2 === 0).map((review) => (
-              <div key={review.id} className="review-card bg-gray-50 rounded-2xl p-8 border border-gray-100 hover:shadow-lg transition-shadow">
-                <p className="text-gray-600 italic mb-6">"{review.content}"</p>
+              <div key={review.id || review._id} className="review-card bg-gray-50 rounded-2xl p-8 border border-gray-100 hover:shadow-lg transition-shadow">
+                <p className="text-gray-600 italic mb-6">&ldquo;{review.content}&rdquo;</p>
                 <div className="flex items-center gap-2">
                    <div className="flex text-[#ea580c]">
                      {[...Array(review.rating || 5)].map((_, i) => (
@@ -111,8 +159,8 @@ export default function ReviewsSection() {
           </div>
           <div className="space-y-6 md:mt-12">
             {otherReviews.filter((_, i) => i % 2 !== 0).map((review) => (
-              <div key={review.id} className="review-card bg-gray-50 rounded-2xl p-8 border border-gray-100 hover:shadow-lg transition-shadow">
-                <p className="text-gray-600 italic mb-6">"{review.content}"</p>
+              <div key={review.id || review._id} className="review-card bg-gray-50 rounded-2xl p-8 border border-gray-100 hover:shadow-lg transition-shadow">
+                <p className="text-gray-600 italic mb-6">&ldquo;{review.content}&rdquo;</p>
                 <div className="flex items-center gap-2">
                    <div className="flex text-[#ea580c]">
                      {[...Array(review.rating || 5)].map((_, i) => (

@@ -2,6 +2,15 @@
 import React from "react";
 import Link from "next/link";
 
+function goToReviews(event) {
+  if (typeof window === "undefined") return;
+  if (window.location.pathname !== "/") return;
+  event.preventDefault();
+  window.history.pushState(null, "", "/#reviews");
+  document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
 export default function Footer() {
   return (
     <footer className="bg-[#0f172a] text-gray-400 py-16 border-t border-gray-800">
@@ -34,7 +43,10 @@ export default function Footer() {
             <li><Link href="/services" className="hover:text-[#ea580c] transition-colors">Our Services & Packages</Link></li>
             <li><Link href="/locations" className="hover:text-[#ea580c] transition-colors">Airport VIP</Link></li>
             <li><Link href="/charter" className="hover:text-[#ea580c] transition-colors">Private Jet Charter</Link></li>
-            <li><Link href="/#reviews" className="hover:text-[#ea580c] transition-colors">Client Reviews</Link></li>
+            <li><Link href="/car-service" className="hover:text-[#ea580c] transition-colors">Car Service</Link></li>
+            <li><Link href="/rentals" className="hover:text-[#ea580c] transition-colors">Car Rental</Link></li>
+            <li><Link href="/tours" className="hover:text-[#ea580c] transition-colors">Tours</Link></li>
+            <li><Link href="/#reviews" onClick={goToReviews} className="hover:text-[#ea580c] transition-colors">Client Reviews</Link></li>
             <li><Link href="/contact" className="hover:text-[#ea580c] transition-colors">Contact Us</Link></li>
           </ul>
         </div>

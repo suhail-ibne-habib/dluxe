@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { ChevronDown, Plane, Shield, Crown, Sparkles, Phone, MessageSquare, ArrowRight } from "lucide-react";
+import { ChevronDown, Plane, Shield, Crown, Sparkles, Car, Map, KeyRound, ArrowRight } from "lucide-react";
 
 export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -37,6 +37,16 @@ export default function Navbar() {
 
   const waLink = phoneNumber ? `https://wa.me/${phoneNumber.replace('+', '')}` : '#';
 
+  function goToReviews(event) {
+    // Next.js often skips hash scrolling when already on "/".
+    if (typeof window === "undefined") return;
+    if (window.location.pathname !== "/") return;
+    event.preventDefault();
+    window.history.pushState(null, "", "/#reviews");
+    document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }
+
   const servicesList = [
     {
       title: "VIP Meet & Greet",
@@ -61,6 +71,24 @@ export default function Navbar() {
       desc: "Custom private aircraft charters throughout the Caribbean & worldwide",
       href: "/charter",
       icon: <Plane className="w-5 h-5 text-[#ea580c]" />
+    },
+    {
+      title: "Car Service",
+      desc: "Private chauffeur and airport transfer requests",
+      href: "/car-service",
+      icon: <Car className="w-5 h-5 text-[#ea580c]" />
+    },
+    {
+      title: "Car Rental",
+      desc: "Self-drive rentals across St. Maarten",
+      href: "/rentals",
+      icon: <KeyRound className="w-5 h-5 text-[#ea580c]" />
+    },
+    {
+      title: "Tours",
+      desc: "Island tours, ATV trails, and guided experiences",
+      href: "/tours",
+      icon: <Map className="w-5 h-5 text-[#ea580c]" />
     }
   ];
 
@@ -73,7 +101,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Navigation */}
-        <div className="hidden lg:flex items-center gap-7 font-medium text-sm tracking-wide">
+        <div className="hidden lg:flex items-center gap-4 xl:gap-6 font-medium text-sm tracking-wide">
           {/* Services Dropdown */}
           <div className="relative" ref={servicesDropdownRef}>
             <button
@@ -145,8 +173,20 @@ export default function Navbar() {
             Charter
           </Link>
 
+          <Link href="/car-service" className="hover:text-[#ea580c] transition-colors py-2 uppercase tracking-wider font-bold text-gray-200">
+            Car Service
+          </Link>
+
+          <Link href="/rentals" className="hover:text-[#ea580c] transition-colors py-2 uppercase tracking-wider font-bold text-gray-200">
+            Rentals
+          </Link>
+
+          <Link href="/tours" className="hover:text-[#ea580c] transition-colors py-2 uppercase tracking-wider font-bold text-gray-200">
+            Tours
+          </Link>
+
           {/* Reviews Link */}
-          <Link href="/#reviews" className="hover:text-[#ea580c] transition-colors py-2 uppercase tracking-wider font-bold text-gray-200">
+          <Link href="/#reviews" onClick={goToReviews} className="hover:text-[#ea580c] transition-colors py-2 uppercase tracking-wider font-bold text-gray-200">
             Reviews
           </Link>
 
@@ -236,10 +276,37 @@ export default function Navbar() {
               Charter
             </Link>
 
+            <Link
+              href="/car-service"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="text-xl font-bold hover:text-[#ea580c] transition-colors py-2 border-b border-gray-800"
+            >
+              Car Service
+            </Link>
+
+            <Link
+              href="/rentals"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="text-xl font-bold hover:text-[#ea580c] transition-colors py-2 border-b border-gray-800"
+            >
+              Rentals
+            </Link>
+
+            <Link
+              href="/tours"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="text-xl font-bold hover:text-[#ea580c] transition-colors py-2 border-b border-gray-800"
+            >
+              Tours
+            </Link>
+
             {/* Reviews */}
             <Link
               href="/#reviews"
-              onClick={() => setIsMobileMenuOpen(false)}
+              onClick={(event) => {
+                goToReviews(event);
+                setIsMobileMenuOpen(false);
+              }}
               className="text-xl font-bold hover:text-[#ea580c] transition-colors py-2 border-b border-gray-800"
             >
               Reviews
