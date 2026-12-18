@@ -25,6 +25,7 @@ export const queryKeys = {
   },
   tours: {
     all: ["tours"],
+    bySlug: (slug) => ["tours", "slug", slug],
   },
   pages: {
     all: ["pages"],
@@ -55,5 +56,11 @@ export const queryKeys = {
   },
   charters: {
     all: ["charters"],
+  },
+  airports: {
+    bySlug: (slug) => ["airports", "slug", slug],
+  },
+  userReservations: {
+    all: ["user-reservations"],
   },
 };

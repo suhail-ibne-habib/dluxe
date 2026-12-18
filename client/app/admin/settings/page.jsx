@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminGet, adminMutate } from '@/lib/admin-api';
 import { queryKeys } from '@/lib/query-keys';
 import Skeleton from '@/components/ui/Skeleton';
+import LoadingViewer from '@/components/ui/LoadingViewer';
 
 const defaultSettings = {
   smtp_host: '',
@@ -61,10 +62,15 @@ export default function SettingsPage() {
 
   if (isPending) {
     return (
-      <div className="max-w-4xl mx-auto space-y-6 p-4">
-        <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-[28rem] w-full rounded-xl" />
-      </div>
+      <LoadingViewer
+        isPending
+        skeleton={
+          <div className="max-w-4xl mx-auto space-y-6 p-4">
+            <Skeleton className="h-9 w-64" />
+            <Skeleton className="h-[28rem] w-full rounded-xl" />
+          </div>
+        }
+      />
     );
   }
 

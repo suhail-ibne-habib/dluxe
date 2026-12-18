@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import BookingHeader from '@/components/booking/BookingHeader';
@@ -18,6 +19,8 @@ import Step4Additional from '@/components/booking/Step4Additional';
 import Step5Contact from '@/components/booking/Step5Contact';
 
 import { submitBooking } from '@/app/actions/booking';
+import { queryKeys } from '@/lib/query-keys';
+import { publicGet } from '@/lib/public-api';
 
 const bookingSchema = z.object({
   // Step 2
@@ -59,8 +62,6 @@ function BookingContent() {
   const [date, setDate] = useState('');
   const [activeService, setActiveService] = useState('meet-greet');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [availablePackages, setAvailablePackages] = useState([]);
-  const [locations, setLocations] = useState([]);
 
   const methods = useForm({
     resolver: zodResolver(bookingSchema),
@@ -94,52 +95,42 @@ function BookingContent() {
 
   const passengers = methods.watch('passengerCount') || 1;
 
+  const { data: packagesData = [] } = useQuery({
+    queryKey: queryKeys.packages.all,
+    queryFn: () => publicGet('/api/packages'),
+  });
+
+  const { data: locations = [] } = useQuery({
+    queryKey: queryKeys.locations.all,
+    queryFn: () => publicGet('/api/locations'),
+  });
+
+  const availablePackages = Array.isArray(packagesData)
+    ? packagesData.filter((p) => p.isActive)
+    : [];
+
   useEffect(() => {
-    const fetchPackages = async () => {
-      try {
-        const res = await fetch('/api/packages');
-        if (res.ok) {
-          const data = await res.json();
-          setAvailablePackages(data.filter(p => p.isActive));
-        }
-      } catch (err) {
-        console.error("Failed to fetch packages:", err);
-      }
-    };
-    const fetchLocations = async () => {
-      try {
-        const res = await fetch('/api/locations');
-        if (res.ok) {
-          const data = await res.json();
-          setLocations(data);
+    if (!locations.length) return;
+    if (searchParams.get('airport')) return;
 
-          console.log("Locations: ", data)
-
-          // Apply default SXM if parameter is empty
-          if (!searchParams.get('airport')) {
-            let defaultAirport = null;
-            for (const country of data) {
-              if (country.countryName && country.countryName.toLowerCase().includes('maarten')) {
-                defaultAirport = country.airports[0];
-                break;
-              }
-              const sxmMatch = country.airports.find(a => a.name.toLowerCase().includes('sxm'));
-              if (sxmMatch) { defaultAirport = sxmMatch; break; }
-            }
-            if (defaultAirport) {
-              setAirport(defaultAirport.name);
-            } else {
-              setAirport('Princess Juliana International Airport, SXM');
-            }
-          }
-        }
-      } catch (e) {
-        console.error(e);
+    let defaultAirport = null;
+    for (const country of locations) {
+      if (country.countryName && country.countryName.toLowerCase().includes('maarten')) {
+        defaultAirport = country.airports[0];
+        break;
       }
-    };
-    fetchPackages();
-    fetchLocations();
-  }, []);
+      const sxmMatch = country.airports.find((a) => a.name.toLowerCase().includes('sxm'));
+      if (sxmMatch) {
+        defaultAirport = sxmMatch;
+        break;
+      }
+    }
+    if (defaultAirport) {
+      setAirport(defaultAirport.name);
+    } else {
+      setAirport('Princess Juliana International Airport, SXM');
+    }
+  }, [locations, searchParams]);
 
   useEffect(() => {
     // We handle the empty case inside fetchLocations array, but set from query here

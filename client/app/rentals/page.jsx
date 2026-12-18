@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Cog, MapPin, Users } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import SameDayNotice from "@/components/booking/SameDayNotice";
 import { isSameDay, todayISO } from "@/lib/booking-dates";
 import { formatMoney } from "@/lib/currency";
+import { queryKeys } from "@/lib/query-keys";
+import { publicGet } from "@/lib/public-api";
 
 const hours = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"));
 const minutes = ["00", "15", "30", "45"];
@@ -43,8 +46,6 @@ function SelectBox({ value, onChange, children, required }) {
 }
 
 export default function RentalsPage() {
-  const [locations, setLocations] = useState([]);
-  const [fleet, setFleet] = useState(placeholderCars);
   const [search, setSearch] = useState(emptySearch);
   const [results, setResults] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -52,19 +53,21 @@ export default function RentalsPage() {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/rental-locations")
-      .then((res) => res.json())
-      .then((data) => setLocations(Array.isArray(data) ? data : []))
-      .catch(() => setLocations([]));
+  const { data: locations = [] } = useQuery({
+    queryKey: queryKeys.rentalLocations.all,
+    queryFn: async () => {
+      const data = await publicGet("/api/rental-locations");
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
-    fetch("/api/rental-cars")
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) setFleet(data);
-      })
-      .catch(() => {});
-  }, []);
+  const { data: fleet = placeholderCars } = useQuery({
+    queryKey: queryKeys.rentalCars.all,
+    queryFn: async () => {
+      const data = await publicGet("/api/rental-cars");
+      return Array.isArray(data) && data.length > 0 ? data : placeholderCars;
+    },
+  });
 
   function setField(key, value) {
     setSearch((current) => ({ ...current, [key]: value }));

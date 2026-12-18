@@ -1,40 +1,31 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query-keys";
+import { publicGet } from "@/lib/public-api";
 
 export default function FloatingWhatsApp() {
-  const [phoneNumber, setPhoneNumber] = useState('590690695079');
-  const [displayNumber, setDisplayNumber] = useState('+590 690 69 50 79');
+  const { data: settings } = useQuery({
+    queryKey: queryKeys.settings,
+    queryFn: () => publicGet("/api/settings"),
+  });
 
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const res = await fetch('/api/settings');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.whatsapp_number) {
-            // Clean the number format to only contain digits and a potential leading +
-            const cleanNumber = data.whatsapp_number.replace(/[^\d+]/g, '');
-            setPhoneNumber(cleanNumber);
-            setDisplayNumber(data.whatsapp_number);
-          }
-        }
-      } catch (e) {
-        console.error("Failed to load WhatsApp setting:", e);
-      }
-    };
-    fetchSettings();
-  }, []);
+  const whatsappNumber = settings?.whatsapp_number;
+  const phoneNumber = whatsappNumber
+    ? whatsappNumber.replace(/[^\d+]/g, "")
+    : "590690695079";
+  const displayNumber = whatsappNumber || "+590 690 69 50 79";
 
   if (!phoneNumber) return null;
 
   // wa.me requires international format without + or zeros, but sending + works on most devices
-  const waLink = `https://wa.me/${phoneNumber.replace('+', '')}`;
+  const waLink = `https://wa.me/${phoneNumber.replace("+", "")}`;
 
   return (
-    <a 
-      href={waLink} 
-      target="_blank" 
+    <a
+      href={waLink}
+      target="_blank"
       rel="noopener noreferrer"
       className="fixed bottom-6 right-6 lg:bottom-8 lg:right-8 bg-[#25D366] text-white py-3 px-5 rounded-full shadow-2xl hover:scale-105 transition-transform z-50 flex items-center justify-center gap-2 group border-2 border-white"
       title="Contact us on WhatsApp"

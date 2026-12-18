@@ -3,13 +3,14 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
+import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import AirportSearchField from "@/components/booking/AirportSearchField";
+import { queryKeys } from "@/lib/query-keys";
+import { publicGet } from "@/lib/public-api";
 
 export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj }) {
   const router = useRouter();
-  const [servicePackages, setServicePackages] = useState([]);
-  const [locations, setLocations] = useState([]);
 
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
     defaultValues: {
@@ -21,43 +22,35 @@ export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj
     }
   });
 
+  const {
+    data: packagesData = [],
+    isPending: packagesPending,
+  } = useQuery({
+    queryKey: queryKeys.packages.all,
+    queryFn: () => publicGet("/api/packages"),
+  });
+
+  const {
+    data: locations = [],
+    isPending: locationsPending,
+  } = useQuery({
+    queryKey: queryKeys.locations.all,
+    queryFn: () => publicGet("/api/locations"),
+  });
+
+  const isLoadingOptions = packagesPending || locationsPending;
+
+  const servicePackages = useMemo(
+    () => (Array.isArray(packagesData) ? packagesData.filter((p) => !!p.isActive) : []),
+    [packagesData]
+  );
+
   useEffect(() => {
     // If slug passes a default airport name dynamically
     if (defaultAirport) {
         setValue("airport", defaultAirport, { shouldValidate: true });
     }
   }, [defaultAirport, setValue]);
-
-  useEffect(() => {
-    const fetchPackages = async () => {
-      try {
-        const res = await fetch('/api/packages');
-        if (res.ok) {
-          const data = await res.json();
-          const activePackages = data.filter(p => !!p.isActive);
-          setServicePackages(activePackages);
-        }
-      } catch (err) {
-        console.error("Failed to fetch packages:", err);
-      }
-    };
-    
-    // We only need locations if we need to filter excluded packages (or want a dropdown for airports)
-    // In this template, maybe it's fixed to the page's airport, but let's allow it to be robust
-    const fetchLocations = async () => {
-        try {
-            const res = await fetch('/api/locations');
-            if (res.ok) {
-                setLocations(await res.json());
-            }
-        } catch (err) {
-            console.error(err);
-        }
-    };
-
-    fetchPackages();
-    fetchLocations();
-  }, []);
 
   const selectedAirportName = watch("airport");
 
@@ -149,16 +142,27 @@ export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj
         <div className="flex-1 relative flex items-center px-4 py-3 min-h-[56px] text-gray-700 bg-white">
           <select
             {...register("serviceType")}
-            className="w-full appearance-none bg-transparent border-none focus:ring-0 outline-none font-medium text-sm text-gray-500 placeholder-gray-400 cursor-pointer"
+            disabled={isLoadingOptions}
+            className="w-full appearance-none bg-transparent border-none focus:ring-0 outline-none font-medium text-sm text-gray-500 placeholder-gray-400 cursor-pointer disabled:cursor-wait"
           >
-            <option value="" disabled>Service type</option>
-            {filteredPackages.map(p => (
-              <option key={p.id} value={p.name}>{p.name}</option>
-            ))}
+            {isLoadingOptions ? (
+              <option value="">Loading services...</option>
+            ) : (
+              <>
+                <option value="" disabled>Service type</option>
+                {filteredPackages.map((p) => (
+                  <option key={p.id || p._id} value={p.name}>{p.name}</option>
+                ))}
+              </>
+            )}
           </select>
-          <svg className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
+          {isLoadingOptions ? (
+            <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#ea580c] animate-spin pointer-events-none" aria-hidden="true" />
+          ) : (
+            <svg className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          )}
         </div>
 
         {/* Date Field */}
@@ -200,11 +204,11 @@ export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj
       <div className="w-full mt-2">
         <button
           type="submit"
-          disabled={isSubmitting}
-          className="w-full bg-[#3b5bdb] hover:bg-[#324db0] text-white font-bold py-4 rounded-lg transition-colors shadow-md flex justify-center items-center gap-2"
+          disabled={isSubmitting || isLoadingOptions}
+          className="w-full bg-[#3b5bdb] hover:bg-[#324db0] text-white font-bold py-4 rounded-lg transition-colors shadow-md flex justify-center items-center gap-2 disabled:opacity-70"
         >
-          {isSubmitting && <Loader2 className="w-5 h-5 animate-spin" />}
-          Check Price
+          {(isSubmitting || isLoadingOptions) && <Loader2 className="w-5 h-5 animate-spin" />}
+          {isLoadingOptions ? "Loading..." : "Check Price"}
         </button>
         <p className="text-center text-xs text-gray-300 font-medium mt-3">
           By clicking "Check Price" you agree to receive email notifications.

@@ -8,6 +8,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminGet, adminMutate } from '@/lib/admin-api';
 import { queryKeys } from '@/lib/query-keys';
 import Skeleton from '@/components/ui/Skeleton';
+import LoadingViewer from '@/components/ui/LoadingViewer';
 
 export default function ReservationDetailPage() {
   const { id } = useParams();
@@ -87,23 +88,35 @@ export default function ReservationDetailPage() {
 
   if (isPending) {
     return (
-      <div className="p-8 max-w-6xl mx-auto space-y-6">
-        <Skeleton className="h-10 w-96" />
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
-            <Skeleton className="h-48 w-full rounded-2xl" />
-            <Skeleton className="h-72 w-full rounded-2xl" />
-            <Skeleton className="h-40 w-full rounded-2xl" />
+      <LoadingViewer
+        isPending
+        skeleton={
+          <div className="p-8 max-w-6xl mx-auto space-y-6">
+            <Skeleton className="h-10 w-96" />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 space-y-6">
+                <Skeleton className="h-48 w-full rounded-2xl" />
+                <Skeleton className="h-72 w-full rounded-2xl" />
+                <Skeleton className="h-40 w-full rounded-2xl" />
+              </div>
+              <Skeleton className="h-96 w-full rounded-3xl" />
+            </div>
           </div>
-          <Skeleton className="h-96 w-full rounded-3xl" />
-        </div>
-      </div>
+        }
+      />
     );
   }
 
   if (isError) {
-    return <div className="p-8 text-center text-red-500">Error: {error?.message}</div>;
+    return (
+      <LoadingViewer
+        isError
+        error={error}
+        errorFallback={<div className="p-8 text-center text-red-500">Error: {error?.message}</div>}
+      />
+    );
   }
+
   if (!reservation) return <div className="p-8 text-center">Reservation not found.</div>;
 
   return (

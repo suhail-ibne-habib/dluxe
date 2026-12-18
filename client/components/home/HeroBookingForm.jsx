@@ -3,13 +3,14 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
+import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import AirportSearchField from "@/components/booking/AirportSearchField";
+import { queryKeys } from "@/lib/query-keys";
+import { publicGet } from "@/lib/public-api";
 
 export default function HeroBookingForm() {
   const router = useRouter();
-  const [servicePackages, setServicePackages] = useState([]);
-  const [locations, setLocations] = useState([]);
 
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
     defaultValues: {
@@ -21,51 +22,54 @@ export default function HeroBookingForm() {
     }
   });
 
-  useEffect(() => {
-    const fetchPackages = async () => {
-      try {
-        const res = await fetch('/api/packages');
-        if (res.ok) {
-          const data = await res.json();
-          const activePackages = data.filter(p => p.isActive);
-          setServicePackages(activePackages);
-        }
-      } catch (err) {
-        console.error("Failed to fetch packages:", err);
-      }
-    };
-    const fetchLocations = async () => {
-      try {
-        const res = await fetch('/api/locations');
-        if (res.ok) {
-          const data = await res.json();
-          setLocations(data);
+  const {
+    data: packagesData = [],
+    isPending: packagesPending,
+    isError: packagesError,
+  } = useQuery({
+    queryKey: queryKeys.packages.all,
+    queryFn: () => publicGet("/api/packages"),
+  });
 
-          // Auto-select Sint Maarten / SXM as default if not already set
-          if (!watch("airport") || watch("airport") === '') {
-            let defaultAirport = null;
-            for (const country of data) {
-              if (country.countryName && country.countryName.toLowerCase().includes('maarten')) {
-                defaultAirport = country.airports[0];
-                break;
-              }
-              const sxmMatch = country.airports.find(a => a.name.toLowerCase().includes('sxm'));
-              if (sxmMatch) { defaultAirport = sxmMatch; break; }
-            }
-            if (defaultAirport) {
-              setValue("airport", defaultAirport.name, { shouldValidate: true });
-            } else {
-              setValue("airport", "Princess Juliana International Airport, SXM", { shouldValidate: true });
-            }
-          }
-        }
-      } catch (err) {
-        console.error("Failed to fetch locations:", err);
+  const {
+    data: locations = [],
+    isPending: locationsPending,
+    isError: locationsError,
+  } = useQuery({
+    queryKey: queryKeys.locations.all,
+    queryFn: () => publicGet("/api/locations"),
+  });
+
+  const isLoadingOptions = packagesPending || locationsPending;
+  const optionsError = packagesError || locationsError;
+
+  const servicePackages = useMemo(
+    () => (Array.isArray(packagesData) ? packagesData.filter((p) => p.isActive) : []),
+    [packagesData]
+  );
+
+  useEffect(() => {
+    if (!locations.length) return;
+    if (watch("airport")) return;
+
+    let defaultAirport = null;
+    for (const country of locations) {
+      if (country.countryName && country.countryName.toLowerCase().includes("maarten")) {
+        defaultAirport = country.airports[0];
+        break;
       }
-    };
-    fetchPackages();
-    fetchLocations();
-  }, [setValue, watch]);
+      const sxmMatch = country.airports.find((a) => a.name.toLowerCase().includes("sxm"));
+      if (sxmMatch) {
+        defaultAirport = sxmMatch;
+        break;
+      }
+    }
+    if (defaultAirport) {
+      setValue("airport", defaultAirport.name, { shouldValidate: true });
+    } else {
+      setValue("airport", "Princess Juliana International Airport, SXM", { shouldValidate: true });
+    }
+  }, [locations, setValue, watch]);
 
   const selectedAirportName = watch("airport");
 
@@ -76,7 +80,7 @@ export default function HeroBookingForm() {
     // Find the airport object
     let airportObj = null;
     for (const country of locations) {
-      const match = country.airports.find(a => a.name === selectedAirportName);
+      const match = country.airports.find((a) => a.name === selectedAirportName);
       if (match) {
         airportObj = match;
         break;
@@ -87,14 +91,14 @@ export default function HeroBookingForm() {
       return servicePackages;
     }
 
-    return servicePackages.filter(p => !airportObj.excludedPackages.includes(p.id));
+    return servicePackages.filter((p) => !airportObj.excludedPackages.includes(p.id));
   }, [selectedAirportName, locations, servicePackages]);
 
   // Update serviceType if the current one is filtered out
   useEffect(() => {
     const currentService = watch("serviceType");
     if (filteredPackages.length > 0) {
-      if (!currentService || !filteredPackages.find(p => p.name === currentService)) {
+      if (!currentService || !filteredPackages.find((p) => p.name === currentService)) {
         setValue("serviceType", filteredPackages[0].name);
       }
     }
@@ -104,18 +108,6 @@ export default function HeroBookingForm() {
 
   const onSubmit = async (data) => {
     setIsSubmitting(true);
-    // Capture lead first if email is provided
-    // if (data.email) {
-    //   try {
-    //     await fetch('/api/leads', {
-    //       method: 'POST',
-    //       headers: { 'Content-Type': 'application/json' },
-    //       body: JSON.stringify(data)
-    //     });
-    //   } catch (err) {
-    //     console.error('Failed to capture lead:', err);
-    //   }
-    // }
 
     const query = new URLSearchParams({
       airport: data.airport,
@@ -153,18 +145,24 @@ export default function HeroBookingForm() {
             <div className="relative">
               <select
                 {...register("serviceType", { required: "Service Level is required" })}
-                className={`w-full appearance-none bg-gray-50 border ${errors.serviceType ? 'border-red-300 ring-1 ring-red-100' : 'border-gray-200'} text-gray-900 rounded-lg px-4 py-3.5 [@media(max-height:800px)]:py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#ea580c] transition-all`}
+                disabled={isLoadingOptions}
+                className={`w-full appearance-none bg-gray-50 border ${errors.serviceType ? 'border-red-300 ring-1 ring-red-100' : 'border-gray-200'} text-gray-900 rounded-lg px-4 py-3.5 [@media(max-height:800px)]:py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#ea580c] transition-all disabled:opacity-70 disabled:cursor-wait`}
               >
-                {filteredPackages.map(p => (
-                  <option key={p.id} value={p.name}>{p.name}</option>
+                {isLoadingOptions && <option value="">Loading services...</option>}
+                {!isLoadingOptions && filteredPackages.map((p) => (
+                  <option key={p.id || p._id} value={p.name}>{p.name}</option>
                 ))}
-                {filteredPackages.length === 0 && (
-                  <option value="">No services available</option>
+                {!isLoadingOptions && filteredPackages.length === 0 && (
+                  <option value="">{optionsError ? "Failed to load services" : "No services available"}</option>
                 )}
               </select>
-              <svg className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
+              {isLoadingOptions ? (
+                <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#ea580c] animate-spin" aria-hidden="true" />
+              ) : (
+                <svg className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              )}
             </div>
           </div>
         </div>
@@ -217,11 +215,11 @@ export default function HeroBookingForm() {
 
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || isLoadingOptions || filteredPackages.length === 0}
           className="w-full bg-[#ea580c] hover:bg-orange-700 text-white font-bold py-4 [@media(max-height:800px)]:py-3 rounded-lg mt-4 [@media(max-height:800px)]:mt-2 transition-all shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2 active:scale-95 disabled:opacity-70"
         >
-          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          {isSubmitting ? 'Checking...' : 'Check Price'}
+          {(isSubmitting || isLoadingOptions) && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isLoadingOptions ? 'Loading...' : isSubmitting ? 'Checking...' : 'Check Price'}
         </button>
         <p className="text-center text-[10px] text-gray-400 mt-5 [@media(max-height:800px)]:mt-3 font-bold uppercase tracking-tight">No payment required today • 24/7 Support</p>
       </form>

@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { adminGet } from '@/lib/admin-api';
 import { queryKeys } from '@/lib/query-keys';
 import Skeleton from '@/components/ui/Skeleton';
+import LoadingViewer from '@/components/ui/LoadingViewer';
 
 export default function AdminDashboard() {
   const { data, isPending } = useQuery({
@@ -33,21 +34,26 @@ export default function AdminDashboard() {
 
   if (isPending) {
     return (
-      <div className="text-gray-900 space-y-8">
-        <div>
-          <Skeleton className="h-9 w-72 mb-2" />
-          <Skeleton className="h-5 w-96 max-w-full" />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Skeleton className="h-28 w-full rounded-2xl" />
-          <Skeleton className="h-28 w-full rounded-2xl" />
-          <Skeleton className="h-28 w-full rounded-2xl" />
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <Skeleton className="h-80 w-full rounded-3xl lg:col-span-2" />
-          <Skeleton className="h-80 w-full rounded-3xl" />
-        </div>
-      </div>
+      <LoadingViewer
+        isPending
+        skeleton={
+          <div className="text-gray-900 space-y-8">
+            <div>
+              <Skeleton className="h-9 w-72 mb-2" />
+              <Skeleton className="h-5 w-96 max-w-full" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <Skeleton className="h-28 w-full rounded-2xl" />
+              <Skeleton className="h-28 w-full rounded-2xl" />
+              <Skeleton className="h-28 w-full rounded-2xl" />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <Skeleton className="h-80 w-full rounded-3xl lg:col-span-2" />
+              <Skeleton className="h-80 w-full rounded-3xl" />
+            </div>
+          </div>
+        }
+      />
     );
   }
 

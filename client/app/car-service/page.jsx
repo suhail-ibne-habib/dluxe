@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { MapPin, Users } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import SameDayNotice from "@/components/booking/SameDayNotice";
+import LoadingViewer from "@/components/ui/LoadingViewer";
 import { isSameDay, todayISO } from "@/lib/booking-dates";
 import { formatMoney } from "@/lib/currency";
+import { queryKeys } from "@/lib/query-keys";
+import { publicGet } from "@/lib/public-api";
 
 const hours = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"));
 const minutes = ["00", "15", "30", "45"];
@@ -35,21 +39,19 @@ function SelectBox({ value, onChange, children, required }) {
 }
 
 export default function CarServicePage() {
-  const [fleet, setFleet] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(emptySearch);
   const [selected, setSelected] = useState(null);
   const [contact, setContact] = useState({ name: "", email: "", phone: "", notes: "" });
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/car-service-fleet")
-      .then((res) => res.json())
-      .then((data) => setFleet(Array.isArray(data) ? data : []))
-      .catch(() => setFleet([]))
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: fleet = [], isPending: loading, isError, error } = useQuery({
+    queryKey: queryKeys.carServiceFleet.all,
+    queryFn: async () => {
+      const data = await publicGet("/api/car-service-fleet");
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
   function setField(key, value) {
     setSearch((current) => ({ ...current, [key]: value }));
@@ -162,7 +164,13 @@ export default function CarServicePage() {
 
           <section id="fleet" className="mt-8">
             <h3 className="text-lg font-bold">Choose a vehicle</h3>
-            {loading ? <p className="mt-4 text-sm text-gray-500">Loading fleet...</p> : null}
+            <LoadingViewer
+              isPending={loading}
+              isError={isError}
+              error={error}
+              className="mt-4"
+              fallback={<p className="mt-4 text-sm text-gray-500">Loading fleet...</p>}
+            >
             {!loading && fleet.length === 0 ? <p className="mt-4 text-sm text-gray-500">No vehicles listed yet. You can still contact us via WhatsApp.</p> : null}
             <div className="mt-4 grid gap-6 md:grid-cols-3">
               {fleet.map((vehicle) => {
@@ -198,6 +206,7 @@ export default function CarServicePage() {
                 );
               })}
             </div>
+            </LoadingViewer>
           </section>
 
           <div className="mt-8 grid gap-3 md:grid-cols-3">

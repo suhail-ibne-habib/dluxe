@@ -1,26 +1,21 @@
-import React, { useState, useEffect } from 'react';
+"use client";
+
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
+import { publicGet } from '@/lib/public-api';
 
 export default function QuoteSidebar({ airport, passengers, activeService, unitPrice, selectedPkg }) {
-  const [phoneNumber, setPhoneNumber] = useState('590690695079');
-  const [displayNumber, setDisplayNumber] = useState('+590 690 69 50 79');
+  const { data: settings } = useQuery({
+    queryKey: queryKeys.settings,
+    queryFn: () => publicGet('/api/settings'),
+  });
 
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const res = await fetch(`/api/settings`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.whatsapp_number) {
-            setPhoneNumber(data.whatsapp_number.replace(/[^\d+]/g, ''));
-            setDisplayNumber(data.whatsapp_number);
-          }
-        }
-      } catch (e) {
-        console.error("Failed to load WhatsApp setting:", e);
-      }
-    };
-    fetchSettings();
-  }, []);
+  const whatsappNumber = settings?.whatsapp_number;
+  const phoneNumber = whatsappNumber
+    ? whatsappNumber.replace(/[^\d+]/g, '')
+    : '590690695079';
+  const displayNumber = whatsappNumber || '+590 690 69 50 79';
 
   const waLink = phoneNumber ? `https://wa.me/${phoneNumber.replace('+', '')}` : '#';
 

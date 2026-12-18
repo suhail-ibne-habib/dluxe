@@ -1,23 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import LoadingViewer from "@/components/ui/LoadingViewer";
 import { formatMoney } from "@/lib/currency";
+import { queryKeys } from "@/lib/query-keys";
+import { publicGet } from "@/lib/public-api";
 
 export default function ToursPage() {
-  const [tours, setTours] = useState([]);
   const [category, setCategory] = useState("All");
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetch("/api/tours")
-      .then((res) => res.json())
-      .then((data) => setTours(Array.isArray(data) ? data.filter((tour) => tour.isActive !== false) : []))
-      .catch(() => setTours([]))
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: tours = [], isPending, isError, error } = useQuery({
+    queryKey: queryKeys.tours.all,
+    queryFn: async () => {
+      const data = await publicGet("/api/tours");
+      return Array.isArray(data) ? data.filter((tour) => tour.isActive !== false) : [];
+    },
+  });
 
   const categories = ["All", ...new Set(tours.map((tour) => tour.category).filter(Boolean))];
   const visible = category === "All" ? tours : tours.filter((tour) => tour.category === category);
@@ -56,30 +58,37 @@ export default function ToursPage() {
           ))}
         </div>
 
-        {loading ? <p className="mt-10 text-sm text-gray-500">Loading tours...</p> : null}
-        {!loading && visible.length === 0 ? <p className="mt-10 text-sm text-gray-500">No tours in this category yet.</p> : null}
+        <LoadingViewer
+          isPending={isPending}
+          isError={isError}
+          error={error}
+          className="mt-10"
+          fallback={<p className="mt-10 text-sm text-gray-500">Loading tours...</p>}
+        >
+          {visible.length === 0 ? <p className="mt-10 text-sm text-gray-500">No tours in this category yet.</p> : null}
 
-        <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {visible.map((tour) => (
-            <Link key={tour.slug || tour.id} href={`/tours/${tour.slug}`} className="overflow-hidden rounded-[24px] bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
-              <div className="relative">
-                <img src={tour.imageUrl || "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80"} alt="" className="h-48 w-full object-cover" />
-                <span className="absolute right-3 top-3 rounded-full bg-[#8fbf3f] px-3 py-1 text-xs font-semibold text-white">{tour.category}</span>
-              </div>
-              <div className="p-5">
-                <h2 className="text-xl font-extrabold">{tour.name}</h2>
-                <p className="mt-2 line-clamp-2 text-sm text-gray-500">{tour.summary}</p>
-                <div className="mt-4 flex items-end justify-between border-t border-gray-100 pt-4">
-                  <p>
-                    <span className="text-2xl font-extrabold">{formatMoney(tour.price)}</span>
-                    <span className="text-sm text-gray-400"> / person</span>
-                  </p>
-                  <span className="text-sm font-semibold text-[#6f9a32]">{tour.duration}</span>
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {visible.map((tour) => (
+              <Link key={tour.slug || tour.id} href={`/tours/${tour.slug}`} className="overflow-hidden rounded-[24px] bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
+                <div className="relative">
+                  <img src={tour.imageUrl || "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80"} alt="" className="h-48 w-full object-cover" />
+                  <span className="absolute right-3 top-3 rounded-full bg-[#8fbf3f] px-3 py-1 text-xs font-semibold text-white">{tour.category}</span>
                 </div>
-              </div>
-            </Link>
-          ))}
-        </div>
+                <div className="p-5">
+                  <h2 className="text-xl font-extrabold">{tour.name}</h2>
+                  <p className="mt-2 line-clamp-2 text-sm text-gray-500">{tour.summary}</p>
+                  <div className="mt-4 flex items-end justify-between border-t border-gray-100 pt-4">
+                    <p>
+                      <span className="text-2xl font-extrabold">{formatMoney(tour.price)}</span>
+                      <span className="text-sm text-gray-400"> / person</span>
+                    </p>
+                    <span className="text-sm font-semibold text-[#6f9a32]">{tour.duration}</span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </LoadingViewer>
       </main>
       <Footer />
     </div>

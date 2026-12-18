@@ -1,42 +1,43 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import Skeleton from "@/components/ui/Skeleton";
+import { queryKeys } from "@/lib/query-keys";
+import { publicGet } from "@/lib/public-api";
 
 export default function AirportSearchField({ selectedAirport, onSelect }) {
-  const [locations, setLocations] = useState([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  useEffect(() => {
-    async function fetchLocations() {
-      try {
-        const res = await fetch('/api/locations');
-        if (res.ok) {
-          const data = await res.json();
-          const flattened = [];
-          data.forEach(country => {
-            let flagUrl = country.flagIcon || '';
-            if (flagUrl.includes('http')) {
-              flagUrl = flagUrl.substring(flagUrl.indexOf('http'));
-            } else if (flagUrl) {
-              flagUrl = `https://skyvipservices.com${flagUrl}`;
-            }
-            country.airports.forEach(apt => {
-              flattened.push({
-                ...apt,
-                countryName: country.countryName,
-                flagIcon: flagUrl
-              });
-            });
-          });
-          setLocations(flattened);
-        }
-      } catch (err) {
-        console.error("Failed to fetch locations", err);
+  const {
+    data: locationsData = [],
+    isPending,
+    isError,
+  } = useQuery({
+    queryKey: queryKeys.locations.all,
+    queryFn: () => publicGet("/api/locations"),
+  });
+
+  const locations = useMemo(() => {
+    const flattened = [];
+    (Array.isArray(locationsData) ? locationsData : []).forEach((country) => {
+      let flagUrl = country.flagIcon || "";
+      if (flagUrl.includes("http")) {
+        flagUrl = flagUrl.substring(flagUrl.indexOf("http"));
+      } else if (flagUrl) {
+        flagUrl = `https://skyvipservices.com${flagUrl}`;
       }
-    }
-    fetchLocations();
-  }, []);
+      (country.airports || []).forEach((apt) => {
+        flattened.push({
+          ...apt,
+          countryName: country.countryName,
+          flagIcon: flagUrl,
+        });
+      });
+    });
+    return flattened;
+  }, [locationsData]);
 
   const filteredAirports = locations.filter(loc => {
     if (searchQuery === "") return true;
@@ -59,6 +60,30 @@ export default function AirportSearchField({ selectedAirport, onSelect }) {
 
     return false;
   }).slice(0, 10);
+
+  if (isPending) {
+    return (
+      <div className="relative" role="status" aria-busy="true" aria-live="polite">
+        <span className="sr-only">Loading airports...</span>
+        <Skeleton className="h-[50px] w-full rounded-lg border-2 border-gray-100" />
+        <div className="pointer-events-none absolute inset-0 flex items-center gap-3 px-4">
+          <Skeleton className="h-5 w-5 shrink-0 rounded-full bg-gray-200" />
+          <Skeleton className="h-3 w-2/3 max-w-[14rem] bg-gray-200" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div
+        className="w-full rounded-lg border-2 border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600"
+        role="alert"
+      >
+        Failed to load airports
+      </div>
+    );
+  }
 
   return (
     <div className="relative">

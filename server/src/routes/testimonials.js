@@ -33,7 +33,13 @@ function isAdminSession(session) {
 router.get('/', async (req, res) => {
   try {
     const session = await getSessionFromRequest(req);
-    const filter = isAdminSession(session) ? {} : { isPublished: true };
+    // Public: treat missing publish flags as published (schema default),
+    // and include legacy snake_case docs. Exclude only explicit false.
+    const filter = isAdminSession(session)
+      ? {}
+      : {
+          $nor: [{ isPublished: false }, { is_published: false }],
+        };
     const testimonials = await Testimonial.find(filter).sort({
       isFeatured: -1,
       createdAt: -1,

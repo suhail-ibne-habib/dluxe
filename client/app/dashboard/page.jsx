@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { 
   Plane, 
   Calendar, 
@@ -15,53 +16,66 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
+import LoadingViewer from '@/components/ui/LoadingViewer';
+import { queryKeys } from '@/lib/query-keys';
+import { publicGet } from '@/lib/public-api';
 
 export default function UserDashboard() {
-  const [bookings, setBookings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState(null);
   const router = useRouter();
 
+  const {
+    data: session,
+    isPending: sessionPending,
+  } = useQuery({
+    queryKey: ['auth-session'],
+    queryFn: async () => {
+      const { data } = await authClient.getSession();
+      return data;
+    },
+  });
+
+  const user = session?.user
+    ? { name: session.user.name, email: session.user.email }
+    : null;
+
+  const {
+    data: bookings = [],
+    isPending: bookingsPending,
+    isError: bookingsError,
+  } = useQuery({
+    queryKey: queryKeys.userReservations.all,
+    queryFn: () => publicGet('/api/user/bookings'),
+    enabled: !!session?.user,
+    retry: false,
+  });
+
   useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        const { data: session } = await authClient.getSession();
-        if (!session?.user) {
-          router.push('/login');
-          return;
-        }
-        setUser({ name: session.user.name, email: session.user.email });
-
-        const res = await fetch('/api/user/bookings', { credentials: 'include' });
-        if (res.ok) {
-          const data = await res.json();
-          setBookings(data);
-        } else {
-          router.push('/login');
-        }
-      } catch (err) {
-        console.error('Failed to fetch dashboard data:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUserData();
-  }, [router]);
+    if (sessionPending) return;
+    if (!session?.user || bookingsError) {
+      router.push('/login');
+    }
+  }, [sessionPending, session, bookingsError, router]);
 
   const handleLogout = async () => {
     await authClient.signOut();
     router.push('/login');
   };
 
-  if (loading) {
+  const loading = sessionPending || (!!session?.user && bookingsPending);
+
+  if (loading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-orange-200 border-t-orange-600 rounded-full animate-spin"></div>
-          <p className="text-gray-500 font-medium font-sans">Syncing Mission Data...</p>
-        </div>
-      </div>
+      <LoadingViewer
+        isPending
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-gray-50">
+            <div className="flex flex-col items-center gap-4">
+              <div className="w-12 h-12 border-4 border-orange-200 border-t-orange-600 rounded-full animate-spin"></div>
+              <p className="text-gray-500 font-medium font-sans">Syncing Mission Data...</p>
+            </div>
+          </div>
+        }
+      />
     );
   }
 

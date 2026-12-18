@@ -1,8 +1,12 @@
 "use client";
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useEffect, useRef, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import LoadingViewer from "@/components/ui/LoadingViewer";
+import { queryKeys } from "@/lib/query-keys";
+import { publicGet } from "@/lib/public-api";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,9 +19,15 @@ function scrollToReviews() {
 }
 
 export default function ReviewsSection() {
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
   const container = useRef(null);
+
+  const { data: reviews = [], isPending, isError, error } = useQuery({
+    queryKey: queryKeys.testimonials.all,
+    queryFn: async () => {
+      const data = await publicGet("/api/testimonials");
+      return Array.isArray(data) ? data.filter((t) => t.is_published !== false) : [];
+    },
+  });
 
   const ensureHashScroll = useCallback(() => {
     // Wait a frame so layout (and nav offset) settle after content mounts.
@@ -26,28 +36,11 @@ export default function ReviewsSection() {
     });
   }, []);
 
-  useEffect(() => {
-    const fetchReviews = async () => {
-      try {
-        const res = await fetch("/api/testimonials");
-        if (res.ok) {
-          const data = await res.json();
-          setReviews(Array.isArray(data) ? data.filter((t) => t.is_published !== false) : []);
-        }
-      } catch (err) {
-        console.error("Failed to load generic reviews:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchReviews();
-  }, []);
-
   // Re-scroll after load: hash targets can miss if #reviews mounted late.
   useEffect(() => {
-    if (loading) return;
+    if (isPending) return;
     ensureHashScroll();
-  }, [loading, ensureHashScroll]);
+  }, [isPending, ensureHashScroll]);
 
   // Same-page /#reviews clicks (Next Link often won't re-scroll).
   useEffect(() => {
@@ -57,7 +50,7 @@ export default function ReviewsSection() {
   }, [ensureHashScroll]);
 
   useGSAP(() => {
-    if (loading || reviews.length === 0) return;
+    if (isPending || reviews.length === 0) return;
 
     gsap.fromTo(".review-left",
       { opacity: 0, x: -50 },
@@ -80,33 +73,53 @@ export default function ReviewsSection() {
         }
       }
     );
-  }, { scope: container, dependencies: [loading, reviews] });
+  }, { scope: container, dependencies: [isPending, reviews] });
 
-  if (loading) {
-    return (
-      <section
-        id="reviews"
-        className="scroll-mt-24 py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white flex justify-center text-gray-500"
-      >
-        Loading reviews...
-      </section>
-    );
-  }
+  return (
+    <LoadingViewer
+      isPending={isPending}
+      isError={isError}
+      error={error}
+      fallback={
+        <section
+          id="reviews"
+          className="scroll-mt-24 py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white flex justify-center"
+        >
+          <div className="w-full max-w-md">
+            <span className="sr-only">Loading reviews...</span>
+            <div className="animate-pulse h-48 w-full rounded-md bg-gray-100" />
+          </div>
+        </section>
+      }
+      errorFallback={
+        <section
+          id="reviews"
+          className="scroll-mt-24 py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white"
+        >
+          <p className="text-sm text-red-600" role="alert">
+            {error?.message || "Failed to load reviews."}
+          </p>
+        </section>
+      }
+    >
+      {reviews.length === 0 ? (
+        <section
+          id="reviews"
+          className="scroll-mt-24 py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white overflow-hidden"
+        >
+          <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">What Our VIPs Say</h2>
+          <p className="text-gray-500 max-w-xl">
+            Client reviews will appear here once published. Check back soon, or contact us to share your experience.
+          </p>
+        </section>
+      ) : (
+        <ReviewsContent reviews={reviews} container={container} />
+      )}
+    </LoadingViewer>
+  );
+}
 
-  if (reviews.length === 0) {
-    return (
-      <section
-        id="reviews"
-        className="scroll-mt-24 py-24 max-w-7xl mx-auto px-4 md:px-12 bg-white overflow-hidden"
-      >
-        <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">What Our VIPs Say</h2>
-        <p className="text-gray-500 max-w-xl">
-          Client reviews will appear here once published. Check back soon, or contact us to share your experience.
-        </p>
-      </section>
-    );
-  }
-
+function ReviewsContent({ reviews, container }) {
   const featuredReview = reviews.find((r) => r.is_featured) || reviews[0];
   const featuredId = featuredReview.id || featuredReview._id;
   const otherReviews = reviews.filter((r) => (r.id || r._id) !== featuredId).slice(0, 4);

@@ -2,31 +2,27 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, Shield, Crown, Sparkles, Plane, ArrowRight } from 'lucide-react';
+import { queryKeys } from '@/lib/query-keys';
+import { publicGet } from '@/lib/public-api';
 
 export default function BookingHeader() {
-  const [phoneNumber, setPhoneNumber] = useState('590690695079');
-  const [displayNumber, setDisplayNumber] = useState('+590 690 69 50 79');
   const [isServicesOpen, setIsServicesOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const res = await fetch(`/api/settings`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.whatsapp_number) {
-            setPhoneNumber(data.whatsapp_number.replace(/[^\d+]/g, ''));
-            setDisplayNumber(data.whatsapp_number);
-          }
-        }
-      } catch (e) {
-        console.error("Failed to load WhatsApp setting:", e);
-      }
-    };
-    fetchSettings();
+  const { data: settings } = useQuery({
+    queryKey: queryKeys.settings,
+    queryFn: () => publicGet('/api/settings'),
+  });
 
+  const whatsappNumber = settings?.whatsapp_number;
+  const phoneNumber = whatsappNumber
+    ? whatsappNumber.replace(/[^\d+]/g, '')
+    : '590690695079';
+  const displayNumber = whatsappNumber || '+590 690 69 50 79';
+
+  useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsServicesOpen(false);

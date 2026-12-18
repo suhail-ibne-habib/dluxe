@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query-keys";
+import { publicGet } from "@/lib/public-api";
 
 export const DEMO_CONTACT = {
   phone: "+1 (000) 000-0000",
@@ -13,20 +15,10 @@ function digits(value) {
 }
 
 export function useContact() {
-  const [settings, setSettings] = useState({});
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/settings")
-      .then((res) => (res.ok ? res.json() : {}))
-      .then((data) => {
-        if (active) setSettings(data || {});
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data: settings = {} } = useQuery({
+    queryKey: queryKeys.settings,
+    queryFn: () => publicGet("/api/settings"),
+  });
 
   const whatsapp = settings.whatsapp || settings.whatsapp_number || "";
   const phone = settings.contact_phone || whatsapp;

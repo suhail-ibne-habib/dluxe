@@ -1,20 +1,18 @@
 "use client";
 
 import SafeHtml from "@/components/ui/SafeHtml";
-import React, { useEffect, useState, use } from "react";
+import React, { useMemo, useState, use } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import HorizontalSearchForm from "@/components/booking/HorizontalSearchForm";
+import LoadingViewer from "@/components/ui/LoadingViewer";
 import Head from 'next/head';
+import { queryKeys } from "@/lib/query-keys";
+import { publicGet } from "@/lib/public-api";
 
 export default function DynamicAirportPage({ params }) {
   const { slug } = use(params);
-  const [page, setPage] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [packages, setPackages] = useState([]);
-  const [airportConfig, setAirportConfig] = useState(null);
-  const [testimonials, setTestimonials] = useState([]);
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
   const sliderRef = React.useRef(null);
 
@@ -26,87 +24,89 @@ export default function DynamicAirportPage({ params }) {
     if (sliderRef.current) sliderRef.current.scrollBy({ left: 380, behavior: 'smooth' });
   };
 
-  useEffect(() => {
-    const fetchPage = async () => {
-      try {
-        const res = await fetch(`/api/airport-pages/${slug}`);
-        if (!res.ok) {
-          if (res.status === 404) throw new Error("Page not found");
-          throw new Error("Failed to load page");
-        }
-        const data = await res.json();
-        
-        if (!data.is_published) {
-          throw new Error("Page not found");
-        }
-        
-        setPage(data);
-        
-        if (data.airport_id) {
-          try {
-            const [pkgRes, locRes, testRes] = await Promise.all([
-              fetch('/api/packages'),
-              fetch('/api/locations'),
-              fetch('/api/testimonials')
-            ]);
-            
-            if (testRes.ok) {
-               const testData = await testRes.json();
-               setTestimonials(testData.filter(t => t.is_published));
-            }
+  const {
+    data: page,
+    isPending: pagePending,
+    isError: pageError,
+    error: pageErr,
+  } = useQuery({
+    queryKey: queryKeys.airports.bySlug(slug),
+    queryFn: async () => {
+      const data = await publicGet(`/api/airport-pages/${slug}`);
+      if (!data.is_published) throw new Error("Page not found");
+      return data;
+    },
+    enabled: !!slug,
+    retry: false,
+  });
 
-            if (pkgRes.ok && locRes.ok) {
-               const allPkgs = await pkgRes.json();
-               const allLocs = await locRes.json();
-               
-               let config = null;
-               for (const loc of allLocs) {
-                   const found = loc.airports?.find(a => a.id === data.airport_id);
-                   if (found) {
-                       config = found;
-                       break;
-                   }
-               }
+  const { data: packagesData = [] } = useQuery({
+    queryKey: queryKeys.packages.all,
+    queryFn: () => publicGet("/api/packages"),
+    enabled: !!page?.airport_id,
+  });
 
-               if (config) {
-                   setAirportConfig(config);
-                   const activePkgs = allPkgs.filter(p => !!p.isActive);
-                   const availablePkgs = activePkgs.filter(p => !(config.excludedPackages || []).includes(p._id || p.id));
-                   setPackages(availablePkgs);
-               }
-            }
-          } catch (e) {
-            console.error("Failed to load packages/locations", e);
-          }
-        }
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
+  const { data: locations = [] } = useQuery({
+    queryKey: queryKeys.locations.all,
+    queryFn: () => publicGet("/api/locations"),
+    enabled: !!page?.airport_id,
+  });
+
+  const { data: testimonialsData = [] } = useQuery({
+    queryKey: queryKeys.testimonials.all,
+    queryFn: () => publicGet("/api/testimonials"),
+    enabled: !!page?.airport_id,
+  });
+
+  const testimonials = useMemo(
+    () => (Array.isArray(testimonialsData) ? testimonialsData.filter((t) => t.is_published) : []),
+    [testimonialsData]
+  );
+
+  const { packages, airportConfig } = useMemo(() => {
+    if (!page?.airport_id) return { packages: [], airportConfig: null };
+
+    let config = null;
+    for (const loc of locations) {
+      const found = loc.airports?.find((a) => a.id === page.airport_id);
+      if (found) {
+        config = found;
+        break;
       }
-    };
-    
-    fetchPage();
-  }, [slug]);
+    }
 
-  if (loading) {
+    if (!config) return { packages: [], airportConfig: null };
+
+    const activePkgs = (Array.isArray(packagesData) ? packagesData : []).filter((p) => !!p.isActive);
+    const availablePkgs = activePkgs.filter(
+      (p) => !(config.excludedPackages || []).includes(p._id || p.id)
+    );
+    return { packages: availablePkgs, airportConfig: config };
+  }, [page, packagesData, locations]);
+
+  if (pagePending) {
     return (
-      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center">
-        <div className="animate-pulse flex flex-col items-center">
-          <div className="w-16 h-16 border-4 border-[#ea580c] border-t-transparent rounded-full animate-spin mb-4"></div>
-          <p className="text-gray-500 font-medium">Loading VIP experience...</p>
-        </div>
-      </div>
+      <LoadingViewer
+        isPending
+        fallback={
+          <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center">
+            <div className="animate-pulse flex flex-col items-center">
+              <div className="w-16 h-16 border-4 border-[#ea580c] border-t-transparent rounded-full animate-spin mb-4"></div>
+              <p className="text-gray-500 font-medium">Loading VIP experience...</p>
+            </div>
+          </div>
+        }
+      />
     );
   }
 
-  if (error || !page) {
+  if (pageError || !page) {
     return (
       <div className="min-h-screen bg-[#f8fafc] flex flex-col">
         <Navbar />
         <div className="flex-1 flex items-center justify-center pt-24 text-center px-4">
           <div>
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">{error || "Page Not Found"}</h1>
+            <h1 className="text-4xl font-bold text-gray-900 mb-4">{pageErr?.message || "Page Not Found"}</h1>
             <p className="text-gray-600 mb-8 max-w-md mx-auto">The airport landing page you are looking for does not exist or has been removed.</p>
             <a href="/" className="inline-block bg-[#ea580c] text-white px-6 py-3 rounded-lg font-bold hover:bg-orange-600 transition-colors">Return to Home</a>
           </div>
