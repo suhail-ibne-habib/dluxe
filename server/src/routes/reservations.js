@@ -156,6 +156,12 @@ router.post('/', publicWriteLimiter, async (req, res) => {
       return res.status(400).json({ message: 'departureDate is required' });
     }
 
+    const tripType = String(data.tripType || data.trip_type || 'one-way').toLowerCase();
+    const isRoundTrip = tripType === 'round-trip' || tripType === 'roundtrip' || tripType === 'round trip';
+    if (isRoundTrip && !data.returnDate && !data.return_date) {
+      return res.status(400).json({ message: 'returnDate is required for round trip' });
+    }
+
     // Never trust client-supplied price/status/paymentStatus on public create.
     const totalAmount = await resolveTotalAmount(packageId, fromLocationId, fromAirport);
 
@@ -175,7 +181,9 @@ router.post('/', publicWriteLimiter, async (req, res) => {
       toLocationId: data.toLocationId || data.toLocation || data.to_location_id || null,
       toAirport: data.toAirport || data.to_airport || null,
       departureDate: data.departureDate || data.departure_date,
-      returnDate: data.returnDate || data.return_date || null,
+      returnDate: isRoundTrip ? data.returnDate || data.return_date : null,
+      tripType: isRoundTrip ? 'round-trip' : 'one-way',
+      serviceDirection: data.serviceDirection || data.service_direction || 'Arrival',
       passengers: data.passengers || 1,
       serviceLevel,
       packageId,
@@ -203,7 +211,7 @@ router.post('/', publicWriteLimiter, async (req, res) => {
   }
 });
 
-router.put('/:id', requireAdmin, async (req, res) => {
+async function updateReservation(req, res) {
   try {
     const data = req.body;
     const update = {};
@@ -217,6 +225,8 @@ router.put('/:id', requireAdmin, async (req, res) => {
       toAirport: ['toAirport', 'to_airport'],
       departureDate: ['departureDate', 'departure_date'],
       returnDate: ['returnDate', 'return_date'],
+      tripType: ['tripType', 'trip_type'],
+      serviceDirection: ['serviceDirection', 'service_direction'],
       passengers: ['passengers'],
       serviceLevel: ['serviceLevel', 'service_level'],
       packageId: ['packageId', 'package_id'],
@@ -240,7 +250,10 @@ router.put('/:id', requireAdmin, async (req, res) => {
   } catch (error) {
     sendError(res, 500, 'Server error', error);
   }
-});
+}
+
+router.put('/:id', requireAdmin, updateReservation);
+router.patch('/:id', requireAdmin, updateReservation);
 
 router.delete('/:id', requireAdmin, async (req, res) => {
   try {

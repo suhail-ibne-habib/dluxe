@@ -88,14 +88,17 @@ router.post('/', leadsLimiter, async (req, res) => {
   }
 });
 
-router.put('/:id', requireAdmin, async (req, res) => {
+async function updateLead(req, res) {
   try {
     await Lead.findByIdAndUpdate(req.params.id, { status: req.body.status });
     res.json({ message: 'Lead updated successfully' });
   } catch (error) {
     sendError(res, 500, 'Server error', error);
   }
-});
+}
+
+router.put('/:id', requireAdmin, updateLead);
+router.patch('/:id', requireAdmin, updateLead);
 
 router.delete('/:id', requireAdmin, async (req, res) => {
   try {

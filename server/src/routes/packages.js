@@ -65,7 +65,7 @@ router.post('/', requireAdmin, async (req, res) => {
   }
 });
 
-router.put('/:id', requireAdmin, async (req, res) => {
+async function updatePackage(req, res) {
   try {
     const data = req.body;
     const update = {};
@@ -76,6 +76,7 @@ router.put('/:id', requireAdmin, async (req, res) => {
     if (data.isActive !== undefined) update.isActive = Boolean(data.isActive);
     if (data.isPopular !== undefined) update.isPopular = Boolean(data.isPopular);
     if (data.rankOrder !== undefined) update.rankOrder = data.rankOrder;
+    if (data.order !== undefined && data.rankOrder === undefined) update.rankOrder = data.order;
 
     if (Object.keys(update).length === 0) {
       return res.status(400).json({ message: 'No fields provided' });
@@ -86,7 +87,10 @@ router.put('/:id', requireAdmin, async (req, res) => {
   } catch (error) {
     sendError(res, 500, 'Server error', error);
   }
-});
+}
+
+router.put('/:id', requireAdmin, updatePackage);
+router.patch('/:id', requireAdmin, updatePackage);
 
 router.delete('/:id', requireAdmin, async (req, res) => {
   try {

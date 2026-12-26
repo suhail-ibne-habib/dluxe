@@ -22,6 +22,12 @@ router.post('/', publicWriteLimiter, async (req, res) => {
     if (!body.pickupLocation || !body.dropoffLocation || !body.serviceDate) {
       return res.status(400).json({ message: 'Pickup, dropoff, and service date are required' });
     }
+    const name = String(body.name || '').trim();
+    const email = String(body.email || '').trim();
+    const phone = String(body.phone || '').trim();
+    if (!name || !email || !phone) {
+      return res.status(400).json({ message: 'Name, email, and phone are required' });
+    }
     const created = await CarServiceRequest.create({
       vehicleName: body.vehicleName || 'Car service',
       pickupLocation: body.pickupLocation,
@@ -31,9 +37,9 @@ router.post('/', publicWriteLimiter, async (req, res) => {
       flightNumber: body.flightNumber || '',
       placeOfStay: body.placeOfStay || '',
       passengers: Math.max(1, Number(body.passengers || 1)),
-      name: body.name || '',
-      email: body.email || '',
-      phone: body.phone || '',
+      name,
+      email,
+      phone,
       notes: body.notes || '',
       status: 'Inquiry',
     });

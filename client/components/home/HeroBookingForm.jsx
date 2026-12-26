@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 import AirportSearchField from "@/components/booking/AirportSearchField";
 import { queryKeys } from "@/lib/query-keys";
 import { publicGet } from "@/lib/public-api";
+import { earliestBookableISO } from "@/lib/booking-dates";
 
 export default function HeroBookingForm() {
   const router = useRouter();
@@ -17,6 +18,9 @@ export default function HeroBookingForm() {
       airport: "",
       serviceType: "",
       date: "",
+      returnDate: "",
+      tripType: "one-way",
+      direction: "Arrival",
       passengers: "1",
       email: ""
     }
@@ -114,8 +118,13 @@ export default function HeroBookingForm() {
       service: data.serviceType,
       date: data.date,
       passengers: data.passengers,
-      email: data.email
+      email: data.email,
+      trip: data.tripType,
+      direction: data.direction,
     });
+    if (data.tripType === "round-trip" && data.returnDate) {
+      query.set("returnDate", data.returnDate);
+    }
 
     router.push(`/booking?${query.toString()}`);
   };
@@ -174,6 +183,7 @@ export default function HeroBookingForm() {
             </label>
             <input
               type="date"
+              min={earliestBookableISO()}
               {...register("date", { required: "Date is required" })}
               className={`w-full bg-gray-50 border ${errors.date ? 'border-red-300 ring-1 ring-red-100' : 'border-gray-200'} text-gray-900 rounded-lg px-4 py-3 [@media(max-height:800px)]:py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]`}
             />
@@ -193,6 +203,44 @@ export default function HeroBookingForm() {
             />
           </div>
         </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">Trip type</label>
+            <select
+              {...register("tripType")}
+              className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+            >
+              <option value="one-way">One way</option>
+              <option value="round-trip">Roundtrip</option>
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">Service type</label>
+            <select
+              {...register("direction")}
+              className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+            >
+              <option value="Arrival">Arrival</option>
+              <option value="Connection">Connection</option>
+              <option value="Departure">Departure</option>
+            </select>
+          </div>
+        </div>
+
+        {watch("tripType") === "round-trip" ? (
+          <div className="space-y-1.5">
+            <label className={`text-xs font-semibold uppercase tracking-wide ${errors.returnDate ? 'text-red-500' : 'text-gray-500'}`}>
+              Return date {errors.returnDate && '*'}
+            </label>
+            <input
+              type="date"
+              min={watch("date") || earliestBookableISO()}
+              {...register("returnDate", { required: "Return date is required for roundtrip" })}
+              className={`w-full bg-gray-50 border ${errors.returnDate ? 'border-red-300 ring-1 ring-red-100' : 'border-gray-200'} text-gray-900 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]`}
+            />
+          </div>
+        ) : null}
 
         <div className="space-y-1.5 pt-2">
           <label className={`text-xs font-semibold uppercase tracking-wide flex justify-between items-center ${errors.email ? 'text-red-500' : 'text-gray-500'}`}>

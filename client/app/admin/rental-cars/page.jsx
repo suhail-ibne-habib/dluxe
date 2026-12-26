@@ -155,7 +155,7 @@ export default function RentalCarsAdminPage() {
                     </td>
                     <td className="p-4 text-gray-600">{row.category || '—'}</td>
                     <td className="p-4 text-gray-600">{row.seats}</td>
-                    <td className="p-4 font-bold text-[#ea580c]">${Number(row.pricePerDay || 0).toLocaleString()}</td>
+                    <td className="p-4 font-bold text-[#ea580c]">€{Number(row.pricePerDay || 0).toLocaleString()}</td>
                     <td className="p-4">
                       <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${row.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                         {row.isActive ? 'Active' : 'Off'}
@@ -204,7 +204,7 @@ export default function RentalCarsAdminPage() {
                   <input value={formData.transmission} onChange={(e) => setFormData({ ...formData, transmission: e.target.value })} className="w-full h-12 px-4 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-orange-500 outline-none font-bold" />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Price / Day (USD)</label>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Price / Day (EUR)</label>
                   <input type="number" value={formData.pricePerDay} onChange={(e) => setFormData({ ...formData, pricePerDay: e.target.value })} className="w-full h-12 px-4 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-orange-500 outline-none font-bold" />
                 </div>
               </div>

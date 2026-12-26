@@ -15,6 +15,8 @@ import DataTable from '@/components/ui/DataTable';
 import Skeleton from '@/components/ui/Skeleton';
 import { adminGet } from '@/lib/admin-api';
 import { queryKeys } from '@/lib/query-keys';
+import { formatMoney } from '@/lib/currency';
+import { resolveFlag } from '@/lib/flags';
 
 export default function PackageViewPage() {
   const { id } = useParams();
@@ -80,7 +82,7 @@ export default function PackageViewPage() {
       cell: ({ row }) => (
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-sm shadow-sm overflow-hidden">
-             {row.original.flagIcon?.startsWith('/') || row.original.flagIcon?.startsWith('http') ? <img src={row.original.flagIcon} alt="" className="w-full h-full object-cover" /> : row.original.flagIcon}
+             {resolveFlag(row.original.flagIcon).kind === 'image' ? <img src={resolveFlag(row.original.flagIcon).value} alt="" className="w-full h-full object-cover" /> : resolveFlag(row.original.flagIcon).value}
           </div>
           <span className="font-bold text-gray-900 text-sm whitespace-nowrap">{row.getValue('name')}</span>
         </div>
@@ -111,7 +113,7 @@ export default function PackageViewPage() {
         <div className="text-right">
           {row.getValue('price') !== null ? (
             <>
-              <p className="font-black text-[#ea580c]">${row.getValue('price')}</p>
+              <p className="font-black text-[#ea580c]">{formatMoney(row.getValue('price'))}</p>
               <p className={`text-[9px] font-bold uppercase tracking-widest mt-0.5 ${row.original.priceType.includes('Custom') ? 'text-amber-600' : 'text-gray-400'}`}>
                 {row.original.priceType}
               </p>
@@ -179,8 +181,8 @@ export default function PackageViewPage() {
               <h2 className="text-[10px] text-gray-400 uppercase tracking-widest font-black mb-5">Financial Core</h2>
               <div className="space-y-4">
                  <div className="bg-gray-50 p-5 rounded-xl border border-gray-100">
-                   <p className="text-3xl font-black text-gray-900">${pkg.basePrice}</p>
-                   <p className="text-[9px] text-gray-500 uppercase tracking-widest font-bold mt-1">Default Base Price (USD)</p>
+                   <p className="text-3xl font-black text-gray-900">{formatMoney(pkg.basePrice)}</p>
+                   <p className="text-[9px] text-gray-500 uppercase tracking-widest font-bold mt-1">Default Base Price (EUR)</p>
                  </div>
                  
                  {/* Clickable Orders Block linked to Reservations Page */}
@@ -197,7 +199,7 @@ export default function PackageViewPage() {
                      <ArrowRight className="w-5 h-5 text-orange-400 group-hover:text-[#ea580c] transition-colors" />
                    </div>
                    <div className="mt-4 pt-3 border-t border-orange-200/50">
-                      <p className="text-sm font-black text-[#ea580c]">${pkg.totalRevenue}</p>
+                      <p className="text-sm font-black text-[#ea580c]">{formatMoney(pkg.totalRevenue)}</p>
                       <p className="text-[9px] text-orange-500 uppercase tracking-widest font-bold">Total Revenue Gen.</p>
                    </div>
                  </Link>

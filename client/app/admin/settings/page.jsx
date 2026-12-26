@@ -16,6 +16,7 @@ const defaultSettings = {
   smtp_secure: 'true',
   mail_from: '',
   whatsapp_number: '',
+  contact_email: '',
 };
 
 export default function SettingsPage() {
@@ -104,6 +105,28 @@ export default function SettingsPage() {
                 />
                 <p className="text-xs text-gray-500 mt-1">Include country code (e.g. +590)</p>
                 </div>
+                <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Reservations Email</label>
+                <input
+                    type="email"
+                    name="contact_email"
+                    value={settings.contact_email || ''}
+                    onChange={handleChange}
+                    placeholder="reservations@yourdomain.com"
+                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#ea580c] focus:border-transparent"
+                />
+                <p className="text-xs text-gray-500 mt-1">Shown on booking pages. Leave blank to hide it.</p>
+                </div>
+            </div>
+            <div className="mt-6 rounded-lg bg-gray-50 border border-gray-100 p-4 text-sm text-gray-600">
+              <p className="font-semibold text-gray-900 mb-2">Edit site content yourself</p>
+              <ul className="list-disc pl-5 space-y-1">
+                <li>Reservations email and WhatsApp: this Settings page</li>
+                <li>Service packages and prices: Admin → Packages</li>
+                <li>Airports and locations: Admin → Airport VIP</li>
+                <li>Airport page copy: Admin → Pages</li>
+                <li>Reviews: Admin → Testimonials</li>
+              </ul>
             </div>
         </div>
 

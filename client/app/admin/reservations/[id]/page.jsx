@@ -277,7 +277,7 @@ export default function ReservationDetailPage() {
                       <tr key={t._id}>
                         <td className="px-6 py-4 text-gray-500">{t.createdAt ? new Date(t.createdAt).toLocaleDateString() : 'N/A'}</td>
                         <td className="px-6 py-4 font-medium">{t.type}</td>
-                        <td className="px-6 py-4 font-bold">${t.amount}</td>
+                        <td className="px-6 py-4 font-bold">€{t.amount}</td>
                         <td className="px-6 py-4">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                             t.status === 'Succeeded' ? 'bg-green-100 text-green-700' : 
@@ -308,11 +308,11 @@ export default function ReservationDetailPage() {
               <div className="space-y-4">
                 <div className="flex justify-between items-center text-sm border-b border-gray-100 pb-3">
                   <span className="text-gray-500">Unit Price</span>
-                  <span className="font-bold text-gray-900">USD ${reservation.totalAmount / reservation.passengers}</span>
+                  <span className="font-bold text-gray-900">EUR €{reservation.totalAmount / reservation.passengers}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-gray-500 font-bold uppercase text-[10px] tracking-widest">Total Value</span>
-                  <span className="text-2xl font-black text-[#ea580c]">USD ${reservation.totalAmount}</span>
+                  <span className="text-2xl font-black text-[#ea580c]">EUR €{reservation.totalAmount}</span>
                 </div>
               </div>
 

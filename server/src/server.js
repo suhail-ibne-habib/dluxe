@@ -14,6 +14,8 @@ const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN || 'http://localhost:3000')
 
 async function start() {
   const { client, db } = await connectMongo();
+  const { ensureCatalogPackages } = require('./utils/ensureCatalog');
+  await ensureCatalogPackages();
   const auth = await initAuth(db, client);
   const { toNodeHandler } = await import('better-auth/node');
 

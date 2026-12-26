@@ -178,7 +178,7 @@ export default function DynamicAirportPage({ params }) {
                         <div className="absolute top-0 right-1/2 translate-x-1/2 -mt-3 bg-[#ea580c] text-white text-xs font-bold uppercase tracking-wider py-1 px-4 rounded-full shadow-md z-20">Most Popular</div>
                     )}
                     <h3 className={`text-2xl font-bold mb-2 relative z-10 ${isPopular ? "text-white" : "text-[#0f172a]"}`}>{pkg.name}</h3>
-                    <p className="text-[#ea580c] font-semibold mb-6 flex items-center gap-2 relative z-10">${price} / passenger</p>
+                    <p className="text-[#ea580c] font-semibold mb-6 flex items-center gap-2 relative z-10">€{price} / passenger</p>
                     <ul className={`space-y-4 mb-8 relative z-10 ${isPopular ? "text-gray-300" : "text-gray-600"}`}>
                       {(pkg.services || []).slice(0, 4).map((srv, i) => (
                         <li key={i} className="flex items-start gap-3"><svg className={`w-5 h-5 mt-0.5 shrink-0 ${isPopular ? "text-[#ea580c]" : "text-green-500"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>{srv.title || srv}</li>

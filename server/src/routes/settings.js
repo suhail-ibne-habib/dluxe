@@ -5,7 +5,7 @@ const { requireAdmin, getSessionFromRequest } = require('../middleware/requireAu
 const { sendError } = require('../utils/httpError');
 
 /** Keys safe to expose without auth (public site contact widgets). */
-const PUBLIC_KEYS = new Set(['whatsapp_number', 'whatsapp']);
+const PUBLIC_KEYS = new Set(['whatsapp_number', 'whatsapp', 'contact_email']);
 
 /** Never echoed back to clients; only updated when a non-empty value is sent. */
 const WRITE_ONLY_KEYS = new Set(['smtp_pass']);

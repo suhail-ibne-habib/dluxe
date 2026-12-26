@@ -1,7 +1,7 @@
 import React from 'react';
 import { useFormContext } from 'react-hook-form';
 
-export default function Step2FlightInfo({ onNext }) {
+export default function Step2FlightInfo({ onNext, serviceDirection = 'Arrival', tripType = 'one-way' }) {
   const { register, trigger, formState: { errors } } = useFormContext();
 
   const handleNext = async () => {
@@ -16,7 +16,10 @@ export default function Step2FlightInfo({ onNext }) {
     <div className="bg-white rounded-xl border border-gray-100 p-8 shadow-sm flex flex-col gap-6 w-full">
       <div className="flex gap-3 items-center text-gray-500 mb-2">
         <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M22 16.084V18.5a1.5 1.5 0 01-1.5 1.5h-17A1.5 1.5 0 012 18.5v-2.416l19.5-3.25a.5.5 0 01.5.5zM22 13.92V6.5a1.5 1.5 0 00-1.5-1.5H3A1.5 1.5 0 001.5 6.5v7.42l19.5-3.25a.5.5 0 01.5.5z" opacity={0.3}/><path d="M21.583 11.233L2.417 14.426A.5.5 0 012 13.934V10.5h20v2.4a.5.5 0 01-.417.493z" /></svg>
-        <span className="text-lg font-medium">Please provide us with your <strong className="font-bold text-gray-800">Arrival</strong> flight details</span>
+        <span className="text-lg font-medium">
+          Please provide us with your <strong className="font-bold text-gray-800">{serviceDirection}</strong> flight details
+          {tripType === 'round-trip' ? ' for the outbound trip' : ''}
+        </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

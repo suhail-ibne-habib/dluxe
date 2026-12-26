@@ -16,6 +16,7 @@ import DataTable from '@/components/ui/DataTable';
 import Skeleton from '@/components/ui/Skeleton';
 import { adminGet, adminMutate } from '@/lib/admin-api';
 import { queryKeys } from '@/lib/query-keys';
+import { resolveFlag } from '@/lib/flags';
 
 export default function LocationsAdminPage() {
   return (
@@ -62,15 +63,6 @@ function LocationsAdmin() {
     flagIcon: '',
     airports: []
   });
-
-  // Helper to extract true URL from Next/Nuxt IPX optimizations
-  const getFlagUrl = (iconStr) => {
-    if (!iconStr) return '';
-    if (iconStr.includes('/http')) {
-      return 'http' + iconStr.split('/http')[1];
-    }
-    return iconStr;
-  };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
@@ -229,15 +221,14 @@ function LocationsAdmin() {
         </button>
       ),
       cell: ({ row }) => {
-        const flagIcon = row.original.flagIcon;
+        const flag = resolveFlag(row.original.flagIcon);
         const countryName = row.getValue('countryName');
-        const isUrl = flagIcon?.startsWith('/') || flagIcon?.startsWith('http') || getFlagUrl(flagIcon).startsWith('http');
         return (
           <div className="flex items-center gap-3">
-            {isUrl ? (
-              <img src={getFlagUrl(flagIcon)} alt={`${countryName} flag`} className="h-6 w-auto object-contain shrink-0 shadow-sm rounded-sm" />
+            {flag.kind === 'image' ? (
+              <img src={flag.value} alt={`${countryName} flag`} className="h-6 w-auto object-contain shrink-0 shadow-sm rounded-sm" />
             ) : (
-              <span className="text-xl">{flagIcon}</span>
+              <span className="text-xl">{flag.value}</span>
             )}
             <span className="font-medium text-gray-900">{countryName}</span>
           </div>
@@ -509,13 +500,13 @@ function LocationsAdmin() {
                                      
                                      {!isExcluded && (
                                        <div className="flex items-center gap-2 mt-1">
-                                         <label className="text-[10px] text-gray-500 uppercase tracking-widest whitespace-nowrap">Price (USD)</label>
+                                         <label className="text-[10px] text-gray-500 uppercase tracking-widest whitespace-nowrap">Price (EUR)</label>
                                          <input 
                                            type="number"
                                            value={customPrice}
                                            onChange={(e) => handleCustomPriceChange(index, pkg._id, e.target.value)}
                                            className="h-7 w-full rounded border border-orange-200 bg-white px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ea580c]"
-                                           placeholder={`Base: $${pkg.basePrice}`}
+                                           placeholder={`Base: €${pkg.basePrice}`}
                                          />
                                        </div>
                                      )}

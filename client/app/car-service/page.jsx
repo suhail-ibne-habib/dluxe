@@ -212,7 +212,7 @@ export default function CarServicePage() {
           <div className="mt-8 grid gap-3 md:grid-cols-3">
             <input required placeholder="Your name" value={contact.name} onChange={(event) => setContact({ ...contact, name: event.target.value })} className="h-11 rounded-xl border border-gray-200 px-3" />
             <input required type="email" placeholder="Email" value={contact.email} onChange={(event) => setContact({ ...contact, email: event.target.value })} className="h-11 rounded-xl border border-gray-200 px-3" />
-            <input placeholder="Phone" value={contact.phone} onChange={(event) => setContact({ ...contact, phone: event.target.value })} className="h-11 rounded-xl border border-gray-200 px-3" />
+            <input required placeholder="Phone" value={contact.phone} onChange={(event) => setContact({ ...contact, phone: event.target.value })} className="h-11 rounded-xl border border-gray-200 px-3" />
           </div>
           <textarea
             placeholder="Notes (optional)"

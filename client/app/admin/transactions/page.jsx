@@ -57,7 +57,7 @@ export default function TransactionsPage() {
     {
       accessorKey: 'amount',
       header: 'Amount',
-      cell: ({ row }) => <span className="font-semibold text-gray-900">${row.original.amount.toLocaleString()}</span>
+      cell: ({ row }) => <span className="font-semibold text-gray-900">€{row.original.amount.toLocaleString()}</span>
     },
     {
       accessorKey: 'type',
@@ -122,14 +122,14 @@ export default function TransactionsPage() {
             <span className="text-gray-500 text-sm font-medium">Monthly Revenue</span>
             <div className="p-2 bg-green-50 rounded-lg"><ArrowUpRight className="w-4 h-4 text-green-600" /></div>
           </div>
-          <p className="text-2xl font-bold">${transactions.filter(t => t.status === 'Succeeded').reduce((acc, t) => acc + t.amount, 0).toLocaleString()}</p>
+          <p className="text-2xl font-bold">€{transactions.filter(t => t.status === 'Succeeded').reduce((acc, t) => acc + t.amount, 0).toLocaleString()}</p>
         </div>
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <div className="flex items-center justify-between mb-2">
             <span className="text-gray-500 text-sm font-medium">Refunds Processed</span>
             <div className="p-2 bg-amber-50 rounded-lg"><ArrowDownLeft className="w-4 h-4 text-amber-600" /></div>
           </div>
-          <p className="text-2xl font-bold">${transactions.filter(t => t.status === 'Refunded').reduce((acc, t) => acc + t.amount, 0).toLocaleString()}</p>
+          <p className="text-2xl font-bold">€{transactions.filter(t => t.status === 'Refunded').reduce((acc, t) => acc + t.amount, 0).toLocaleString()}</p>
         </div>
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <div className="flex items-center justify-between mb-2">

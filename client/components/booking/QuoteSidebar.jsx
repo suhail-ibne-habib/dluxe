@@ -4,8 +4,19 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query-keys';
 import { publicGet } from '@/lib/public-api';
+import { formatMoney } from '@/lib/currency';
 
-export default function QuoteSidebar({ airport, passengers, activeService, unitPrice, selectedPkg }) {
+export default function QuoteSidebar({
+  airport,
+  passengers,
+  activeService,
+  unitPrice,
+  selectedPkg,
+  date,
+  returnDate,
+  tripType,
+  serviceDirection,
+}) {
   const { data: settings } = useQuery({
     queryKey: queryKeys.settings,
     queryFn: () => publicGet('/api/settings'),
@@ -16,6 +27,7 @@ export default function QuoteSidebar({ airport, passengers, activeService, unitP
     ? whatsappNumber.replace(/[^\d+]/g, '')
     : '590690695079';
   const displayNumber = whatsappNumber || '+590 690 69 50 79';
+  const contactEmail = String(settings?.contact_email || '').trim();
 
   const waLink = phoneNumber ? `https://wa.me/${phoneNumber.replace('+', '')}` : '#';
 
@@ -28,27 +40,27 @@ export default function QuoteSidebar({ airport, passengers, activeService, unitP
       {/* Quote Box */}
       <div className="bg-[#f8fafc] rounded-xl p-8 shadow-sm border border-gray-100">
         <h3 className="text-xl font-bold text-gray-900 mb-1">Quote for {activeService}</h3>
-        <p className="text-sm text-gray-500 font-medium mb-8 pb-6 border-b border-gray-200">at {airport || 'Amsterdam Airport Schiphol, AMS'}</p>
+        <p className="text-sm text-gray-500 font-medium mb-4">at {airport || 'Select an airport'}</p>
+        <div className="text-xs font-semibold text-gray-500 space-y-1 mb-8 pb-6 border-b border-gray-200">
+          <p>{serviceDirection || 'Arrival'} · {tripType === 'round-trip' ? 'Roundtrip' : 'One way'}</p>
+          <p>Date: {date || 'Select a date'}{tripType === 'round-trip' ? ` · Return: ${returnDate || 'Select a return date'}` : ''}</p>
+        </div>
         
         <div className="space-y-4 text-sm font-semibold mb-6">
           <div className="flex justify-between text-gray-500">
             <span className="uppercase text-[10px] tracking-widest font-black">Passengers (x{count})</span>
-            <span className="text-gray-900">USD {price * count}</span>
+            <span className="text-gray-900">{formatMoney(price * count, { withCode: true })}</span>
           </div>
           <div className="flex justify-between text-gray-400 border-t border-gray-100 pt-3">
             <span className="text-[10px] uppercase font-bold tracking-widest">Rate per passenger</span>
-            <span>USD {price}</span>
+            <span>{formatMoney(price, { withCode: true })}</span>
           </div>
         </div>
         
         <div className="flex justify-between items-baseline pt-6 border-t border-gray-200">
           <span className="text-xs font-black uppercase text-gray-400 tracking-tighter self-end mb-1">Final Total</span>
-          <span className="text-4xl font-black text-gray-900 tracking-tight">USD {total}</span>
+          <span className="text-4xl font-black text-gray-900 tracking-tight">{formatMoney(total, { withCode: true })}</span>
         </div>
-
-        <p className="text-xs text-gray-400 mt-2 leading-relaxed">
-          By clicking &quot;Select &amp; Book Now&quot; I acknowledge that I agree with D'LUXE <a href="#" className="text-[#2a3bb1] hover:underline">Terms &amp; Conditions</a> &amp; <a href="#" className="text-[#2a3bb1] hover:underline">Privacy Policy</a>.
-        </p>
       </div>
 
       {/* Contact Box */}
@@ -63,10 +75,12 @@ export default function QuoteSidebar({ airport, passengers, activeService, unitP
             <svg className="w-6 h-6 text-[#ea580c] bg-orange-50 p-1 rounded" fill="currentColor" viewBox="0 0 20 20"><path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" /></svg>
             {displayNumber}
           </a>
-          <a href="mailto:reservations@usvipservices.com" className="flex items-center gap-3 hover:text-[#ea580c] transition-colors">
-            <svg className="w-6 h-6 text-[#ea580c] bg-orange-50 p-1 rounded" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" /><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" /></svg>
-            reservations@usvipservices.com
-          </a>
+          {contactEmail ? (
+            <a href={`mailto:${contactEmail}`} className="flex items-center gap-3 hover:text-[#ea580c] transition-colors">
+              <svg className="w-6 h-6 text-[#ea580c] bg-orange-50 p-1 rounded" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" /><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" /></svg>
+              {contactEmail}
+            </a>
+          ) : null}
         </div>
 
         <a href={waLink} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 border border-gray-200 bg-white text-gray-800 w-full py-3 rounded-lg font-bold hover:bg-gray-50 hover:border-gray-300 transition-all font-sm mt-2 shadow-sm">

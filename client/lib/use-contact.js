@@ -6,7 +6,7 @@ import { publicGet } from "@/lib/public-api";
 
 export const DEMO_CONTACT = {
   phone: "+1 (000) 000-0000",
-  email: "reservations@example.com",
+  email: "",
   whatsapp: "+1 (000) 000-0000",
 };
 

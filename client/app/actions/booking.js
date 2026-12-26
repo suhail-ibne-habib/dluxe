@@ -43,11 +43,21 @@ export async function submitBooking(data, existingId = null) {
       toLocationId: null,
       toAirport: null,
       departureDate: formatToMySQLDate(data.date),
-      returnDate: null,
+      returnDate: data.tripType === 'round-trip' ? formatToMySQLDate(data.returnDate) : null,
+      tripType: data.tripType || 'one-way',
+      serviceDirection: data.serviceDirection || 'Arrival',
       passengers: parseInt(data.passengerCount, 10) || 1,
       serviceLevel: data.serviceType || 'Premium',
       packageId: data.packageId || null,
-      notes: `Airline: ${data.airline || 'N/A'}, Flight: ${data.flightNumber || 'N/A'}. ${data.specialRequirements || ''}`,
+      notes: [
+        `Trip: ${data.tripType || 'one-way'}`,
+        `Service type: ${data.serviceDirection || 'Arrival'}`,
+        `Package: ${data.serviceType || 'N/A'}`,
+        `Airline: ${data.airline || 'N/A'}`,
+        `Flight: ${data.flightNumber || 'N/A'}`,
+        data.returnDate ? `Return date: ${data.returnDate}` : null,
+        data.specialRequirements || '',
+      ].filter(Boolean).join('. '),
     };
 
     let bookingResult;

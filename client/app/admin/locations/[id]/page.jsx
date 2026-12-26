@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { adminGet } from '@/lib/admin-api';
 import { queryKeys } from '@/lib/query-keys';
 import Skeleton from '@/components/ui/Skeleton';
+import { resolveFlag } from '@/lib/flags';
 
 export default function LocationViewPage() {
   const { id } = useParams();
@@ -51,7 +52,8 @@ export default function LocationViewPage() {
 
   if (!loc || loc.message) return <div className="p-8 text-red-500">Location not found</div>;
 
-  const isUrl = loc.flagIcon?.startsWith('/') || loc.flagIcon?.startsWith('http');
+  const flag = resolveFlag(loc.flagIcon);
+  const isUrl = flag.kind === 'image';
 
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
@@ -61,7 +63,7 @@ export default function LocationViewPage() {
              <svg className="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" /></svg>
            </Link>
            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight flex items-center gap-4 min-w-0">
-             {isUrl ? <img src={loc.flagIcon} alt="Flag" className="h-8 shadow-sm rounded-sm" /> : <span>{loc.flagIcon}</span>}
+             {isUrl ? <img src={flag.value} alt="Flag" className="h-8 shadow-sm rounded-sm" /> : <span>{flag.value}</span>}
              <span className="truncate">{loc.countryName}</span>
            </h1>
          </div>
@@ -151,7 +153,7 @@ export default function LocationViewPage() {
                                        {pricingObj && (
                                           <span className="px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest bg-amber-100 text-amber-700 border border-amber-200" title="Custom Airport Pricing Overlay Active">Override</span>
                                        )}
-                                       <span className="font-extrabold text-[#ea580c]">${customPrice}</span>
+                                       <span className="font-extrabold text-[#ea580c]">€{customPrice}</span>
                                     </>
                                  ) : (
                                     <span className="text-[9px] font-black tracking-widest uppercase text-gray-400 bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200">Unavailable</span>

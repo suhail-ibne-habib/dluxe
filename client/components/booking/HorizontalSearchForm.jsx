@@ -8,6 +8,8 @@ import { Loader2 } from "lucide-react";
 import AirportSearchField from "@/components/booking/AirportSearchField";
 import { queryKeys } from "@/lib/query-keys";
 import { publicGet } from "@/lib/public-api";
+import { earliestBookableISO } from "@/lib/booking-dates";
+import { parsePassengerCount } from "@/lib/packages";
 
 export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj }) {
   const router = useRouter();
@@ -17,7 +19,10 @@ export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj
       airport: defaultAirport || "",
       serviceType: "",
       date: "",
-      passengers: "1 adult • no children",
+      returnDate: "",
+      tripType: "one-way",
+      direction: "Arrival",
+      passengers: "1",
       email: ""
     }
   });
@@ -101,6 +106,9 @@ export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const onSubmit = async (data) => {
+    if (!data.airport) {
+      return;
+    }
     setIsSubmitting(true);
     if (data.email) {
       try {
@@ -118,9 +126,14 @@ export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj
       airport: data.airport,
       service: data.serviceType,
       date: data.date,
-      passengers: data.passengers,
-      email: data.email
+      passengers: String(parsePassengerCount(data.passengers)),
+      email: data.email,
+      trip: data.tripType,
+      direction: data.direction,
     });
+    if (data.tripType === "round-trip" && data.returnDate) {
+      query.set("returnDate", data.returnDate);
+    }
 
     router.push(`/booking?${query.toString()}`);
   };
@@ -169,6 +182,7 @@ export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj
         <div className="flex-1 relative flex items-center px-4 py-3 min-h-[56px] text-gray-700 bg-white">
           <input
             type="date"
+            min={earliestBookableISO()}
             {...register("date", { required: true })}
             placeholder="Service date"
             className="w-full appearance-none bg-transparent border-none focus:ring-0 outline-none font-medium text-sm text-gray-500 placeholder-gray-400 cursor-text"
@@ -179,9 +193,10 @@ export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj
         {/* Passengers */}
         <div className="flex-1 relative flex items-center px-4 py-3 min-h-[56px] text-gray-700 bg-white">
           <input
-            type="text"
+            type="number"
+            min="1"
             {...register("passengers")}
-            placeholder="1 adult • no children"
+            placeholder="Passengers"
             className="w-full bg-transparent border-none focus:ring-0 outline-none font-medium text-sm text-gray-500 placeholder-gray-400"
           />
           <svg className="w-5 h-5 text-gray-400 ml-2 shrink-0 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -198,6 +213,27 @@ export default function HorizontalSearchForm({ defaultAirport, defaultAirportObj
             className="w-full bg-transparent border-none focus:ring-0 outline-none font-medium text-sm text-gray-700 placeholder-gray-400"
           />
         </div>
+      </div>
+
+      <div className="flex flex-col md:flex-row gap-3">
+        <select {...register("tripType")} className="flex-1 h-12 rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-700">
+          <option value="one-way">One way</option>
+          <option value="round-trip">Roundtrip</option>
+        </select>
+        <select {...register("direction")} className="flex-1 h-12 rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-700">
+          <option value="Arrival">Arrival</option>
+          <option value="Connection">Connection</option>
+          <option value="Departure">Departure</option>
+        </select>
+        {watch("tripType") === "round-trip" ? (
+          <input
+            type="date"
+            min={watch("date") || earliestBookableISO()}
+            {...register("returnDate", { required: true })}
+            className="flex-1 h-12 rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-700"
+            required
+          />
+        ) : null}
       </div>
 
       {/* Submit Button */}

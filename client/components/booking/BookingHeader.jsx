@@ -21,6 +21,7 @@ export default function BookingHeader() {
     ? whatsappNumber.replace(/[^\d+]/g, '')
     : '590690695079';
   const displayNumber = whatsappNumber || '+590 690 69 50 79';
+  const contactEmail = String(settings?.contact_email || '').trim();
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -158,7 +159,12 @@ export default function BookingHeader() {
       <div className="flex items-center gap-6">
         <div className="hidden xl:flex items-center gap-6 text-xs text-gray-400 font-semibold">
           <span className="flex items-center gap-1.5"><svg className="w-4 h-4 bg-gray-800 text-gray-300 rounded p-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M12 2H8a2 2 0 00-2 2v12a2 2 0 002 2h4a2 2 0 002-2V4a2 2 0 00-2-2zM8 4h4v1H8V4zm0 2h4v10H8V6zm4 11H8v-1h4v1z" /></svg> {displayNumber}</span>
-          <span className="flex items-center gap-1.5"><svg className="w-4 h-4 bg-gray-800 text-gray-300 rounded p-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" /><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" /></svg> reservations@usvipservices.com</span>
+          {contactEmail ? (
+            <a href={`mailto:${contactEmail}`} className="flex items-center gap-1.5 hover:text-white transition-colors">
+              <svg className="w-4 h-4 bg-gray-800 text-gray-300 rounded p-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" /><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" /></svg>
+              {contactEmail}
+            </a>
+          ) : null}
         </div>
         
         <a href={waLink} target="_blank" rel="noopener noreferrer" className="hidden sm:flex items-center gap-2 bg-[#ea580c] text-white px-5 py-2.5 rounded-full font-bold hover:bg-orange-700 transition-colors shadow-lg shadow-orange-500/20 text-xs">
@@ -167,7 +173,7 @@ export default function BookingHeader() {
         </a>
 
         <div className="hidden lg:flex items-center gap-1 font-bold text-gray-300 border-l border-gray-700 pl-6">
-          USD
+          EUR
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,7 +11,6 @@ import BookingHeader from '@/components/booking/BookingHeader';
 import ProgressBar from '@/components/booking/ProgressBar';
 import QuoteSidebar from '@/components/booking/QuoteSidebar';
 
-// Steps
 import BookingDetails from '@/components/booking/BookingDetails';
 import Step2FlightInfo from '@/components/booking/Step2FlightInfo';
 import Step3Passengers from '@/components/booking/Step3Passengers';
@@ -21,12 +20,11 @@ import Step5Contact from '@/components/booking/Step5Contact';
 import { submitBooking } from '@/app/actions/booking';
 import { queryKeys } from '@/lib/query-keys';
 import { publicGet } from '@/lib/public-api';
+import { matchPackage, parsePassengerCount } from '@/lib/packages';
 
 const bookingSchema = z.object({
-  // Step 2
   airline: z.string().min(1, 'Airline is required'),
   flightNumber: z.string().min(1, 'Flight number is required'),
-  // Step 3
   passengerCount: z.number().min(1),
   passengerType: z.string().default('Adult'),
   firstName: z.string().min(1, 'First name is required'),
@@ -40,12 +38,10 @@ const bookingSchema = z.object({
   phoneCode: z.string().optional(),
   contactPhoneCode: z.string().optional(),
   wheelchairRequested: z.boolean().optional(),
-  // Step 4
   bagCount: z.number().optional(),
   specialRequirements: z.string().optional(),
   driverInformation: z.string().optional(),
   travelingWithPets: z.boolean().optional(),
-  // Step 5
   sameAsPassenger: z.boolean().optional(),
   contactFirstName: z.string().optional(),
   contactLastName: z.string().optional(),
@@ -60,8 +56,15 @@ function BookingContent() {
   const [currentStep, setCurrentStep] = useState(1);
   const [airport, setAirport] = useState('');
   const [date, setDate] = useState('');
-  const [activeService, setActiveService] = useState('meet-greet');
+  const [returnDate, setReturnDate] = useState('');
+  const [tripType, setTripType] = useState('one-way');
+  const [serviceDirection, setServiceDirection] = useState('Arrival');
+  const [activeService, setActiveService] = useState('');
+  const [requestedService, setRequestedService] = useState('');
+  const [stepError, setStepError] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const hydratedRef = useRef(false);
 
   const methods = useForm({
     resolver: zodResolver(bookingSchema),
@@ -105,13 +108,15 @@ function BookingContent() {
     queryFn: () => publicGet('/api/locations'),
   });
 
-  const availablePackages = Array.isArray(packagesData)
-    ? packagesData.filter((p) => p.isActive)
-    : [];
+  const availablePackages = useMemo(
+    () => (Array.isArray(packagesData) ? packagesData.filter((p) => p.isActive) : []),
+    [packagesData]
+  );
 
   useEffect(() => {
     if (!locations.length) return;
     if (searchParams.get('airport')) return;
+    if (airport) return;
 
     let defaultAirport = null;
     for (const country of locations) {
@@ -130,44 +135,76 @@ function BookingContent() {
     } else {
       setAirport('Princess Juliana International Airport, SXM');
     }
-  }, [locations, searchParams]);
+  }, [locations, searchParams, airport]);
 
   useEffect(() => {
-    // We handle the empty case inside fetchLocations array, but set from query here
-    if (searchParams.get('airport')) {
-      setAirport(searchParams.get('airport'));
-    }
-    setDate(searchParams.get('date') || '');
-
-    // Attempt to match the service from parameters with a package in the DB
     const serviceParam = searchParams.get('service') || '';
-    if (availablePackages.length > 0) {
-      const matched = availablePackages.find(p => p.name.toLowerCase() === serviceParam.toLowerCase());
-      if (matched) {
-        setActiveService(matched.name);
-      } else {
-        // Fallback or specific logic for old strings
-        if (serviceParam.toLowerCase().includes('terminal')) {
-          setActiveService('VIP Terminal');
-        } else {
-          setActiveService(availablePackages[0].name);
-        }
+    setRequestedService(serviceParam);
+
+    if (!hydratedRef.current) {
+      if (searchParams.get('airport')) {
+        setAirport(searchParams.get('airport'));
       }
+      setDate(searchParams.get('date') || '');
+      setReturnDate(searchParams.get('returnDate') || '');
+      const tripParam = (searchParams.get('trip') || 'one-way').toLowerCase();
+      setTripType(tripParam === 'round-trip' || tripParam === 'roundtrip' ? 'round-trip' : 'one-way');
+      const directionParam = searchParams.get('direction') || 'Arrival';
+      setServiceDirection(['Arrival', 'Connection', 'Departure'].includes(directionParam) ? directionParam : 'Arrival');
+
+      const emailParam = searchParams.get('email');
+      if (emailParam) {
+        methods.setValue('email', emailParam);
+        methods.setValue('contactEmail', emailParam);
+      }
+
+      const passengersParam = searchParams.get('passengers');
+      if (passengersParam) {
+        methods.setValue('passengerCount', parsePassengerCount(passengersParam));
+      }
+      hydratedRef.current = true;
     }
 
-    const emailParam = searchParams.get('email');
-    if (emailParam) {
-      methods.setValue('email', emailParam);
-      methods.setValue('contactEmail', emailParam);
-    }
-
-    const passengersParam = searchParams.get('passengers');
-    if (passengersParam) {
-      methods.setValue('passengerCount', parseInt(passengersParam, 10) || 1);
+    if (availablePackages.length > 0) {
+      const matched = matchPackage(availablePackages, serviceParam);
+      if (matched) {
+        setActiveService((current) => current || matched.name);
+      } else if (!serviceParam) {
+        setActiveService((current) => current || availablePackages[0].name);
+      }
     }
   }, [searchParams, methods, availablePackages]);
 
+  const validateStepOne = () => {
+    if (!airport) {
+      setStepError('Please select an airport.');
+      return false;
+    }
+    if (!date) {
+      setStepError('Please select a service date.');
+      return false;
+    }
+    if (tripType === 'round-trip' && !returnDate) {
+      setStepError('Please select a return date.');
+      return false;
+    }
+    if (tripType === 'round-trip' && returnDate < date) {
+      setStepError('Return date must be on or after the outbound date.');
+      return false;
+    }
+    if (!activeService) {
+      setStepError('Please select a service package.');
+      return false;
+    }
+    setStepError('');
+    return true;
+  };
+
   const handleNextStep = () => {
+    if (currentStep === 1 && !validateStepOne()) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     setCurrentStep(prev => Math.min(prev + 1, 5));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -177,9 +214,8 @@ function BookingContent() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Find the current selected package object to get its price
-  const selectedPkg = availablePackages.find(p => p.name === activeService) || availablePackages[0];
-  let computedPrice = selectedPkg?.basePrice || 474;
+  const selectedPkg = availablePackages.find(p => p.name === activeService) || matchPackage(availablePackages, requestedService);
+  let computedPrice = selectedPkg?.basePrice || 0;
 
   if (selectedPkg && airport && locations.length > 0) {
     let matchedAirport = null;
@@ -192,7 +228,7 @@ function BookingContent() {
     }
 
     if (matchedAirport && matchedAirport.customPricing) {
-      const customRule = matchedAirport.customPricing.find(cp => parseInt(cp.package_id) === parseInt(selectedPkg._id || selectedPkg.id));
+      const customRule = matchedAirport.customPricing.find(cp => String(cp.package_id) === String(selectedPkg._id || selectedPkg.id));
       if (customRule && customRule.custom_price) {
         computedPrice = parseFloat(customRule.custom_price);
       }
@@ -200,11 +236,18 @@ function BookingContent() {
   }
 
   const onSubmit = async (data) => {
+    if (!validateStepOne()) {
+      setCurrentStep(1);
+      return;
+    }
+    if (!acceptedTerms) {
+      setStepError('Please accept the terms and conditions before payment.');
+      return;
+    }
+
     setIsSubmitting(true);
 
     const unitPrice = computedPrice;
-
-    // Combine phone code and phone number
     const phoneCode = data.phoneCode || '+1';
     const mainPhone = data.phone || '';
     const combinedPhone = mainPhone.startsWith('+') ? mainPhone : `${phoneCode}${mainPhone}`;
@@ -219,10 +262,13 @@ function BookingContent() {
       contactPhone: combinedContactPhone,
       airport,
       date,
+      returnDate: tripType === 'round-trip' ? returnDate : '',
+      tripType,
+      serviceDirection,
       serviceType: activeService,
-      packageId: selectedPkg._id || selectedPkg.id,
+      packageId: selectedPkg?._id || selectedPkg?.id,
       pricePerPassenger: unitPrice,
-      totalPrice: unitPrice * parseInt(passengers)
+      totalPrice: unitPrice * parseInt(passengers, 10)
     };
 
     try {
@@ -265,12 +311,20 @@ function BookingContent() {
               <div className={currentStep === 1 ? 'block' : 'hidden'}>
                 <BookingDetails
                   airport={airport}
+                  setAirport={setAirport}
                   date={date}
+                  setDate={setDate}
+                  returnDate={returnDate}
+                  setReturnDate={setReturnDate}
+                  tripType={tripType}
+                  setTripType={setTripType}
+                  serviceDirection={serviceDirection}
+                  setServiceDirection={setServiceDirection}
                   passengers={passengers.toString()}
                   activeService={activeService}
                   setActiveService={setActiveService}
-                  unitPrice={computedPrice}
-                  selectedPkg={selectedPkg}
+                  requestedService={requestedService}
+                  stepError={stepError}
                 />
                 <button
                   type="button"
@@ -282,7 +336,7 @@ function BookingContent() {
               </div>
 
               <div className={currentStep === 2 ? 'block' : 'hidden'}>
-                <Step2FlightInfo onNext={handleNextStep} />
+                <Step2FlightInfo onNext={handleNextStep} serviceDirection={serviceDirection} tripType={tripType} />
               </div>
 
               <div className={currentStep === 3 ? 'block' : 'hidden'}>
@@ -294,7 +348,19 @@ function BookingContent() {
               </div>
 
               <div className={currentStep === 5 ? 'block' : 'hidden'}>
-                <Step5Contact />
+                <Step5Contact
+                  airport={airport}
+                  date={date}
+                  returnDate={returnDate}
+                  tripType={tripType}
+                  serviceDirection={serviceDirection}
+                  activeService={activeService}
+                  passengers={passengers}
+                  unitPrice={computedPrice}
+                  acceptedTerms={acceptedTerms}
+                  setAcceptedTerms={setAcceptedTerms}
+                  stepError={stepError}
+                />
               </div>
 
             </form>
@@ -305,9 +371,13 @@ function BookingContent() {
               <QuoteSidebar
                 airport={airport}
                 passengers={passengers.toString()}
-                activeService={activeService}
+                activeService={activeService || requestedService || 'VIP service'}
                 unitPrice={computedPrice}
                 selectedPkg={selectedPkg}
+                date={date}
+                returnDate={returnDate}
+                tripType={tripType}
+                serviceDirection={serviceDirection}
               />
             </div>
           </div>

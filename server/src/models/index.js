@@ -52,6 +52,8 @@ const reservationSchema = new Schema(
     toAirport: String,
     departureDate: { type: Date, required: true },
     returnDate: Date,
+    tripType: { type: String, default: 'one-way' },
+    serviceDirection: { type: String, default: 'Arrival' },
     passengers: { type: Number, default: 1 },
     serviceLevel: {
       type: String,
@@ -80,7 +82,7 @@ const transactionSchema = new Schema(
   {
     reservationId: { type: Schema.Types.ObjectId, ref: 'Reservation', required: true },
     amount: { type: Number, required: true },
-    currency: { type: String, default: 'USD' },
+    currency: { type: String, default: 'EUR' },
     status: {
       type: String,
       enum: ['Succeeded', 'Failed', 'Refunded'],

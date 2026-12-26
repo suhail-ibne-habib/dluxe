@@ -109,7 +109,7 @@ export default function AdminDashboard() {
                     style={{ height: `${(d.total / maxRevenue) * 100}%`, minHeight: '4px' }}
                   >
                     <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity">
-                      ${d.total}
+                      €{d.total}
                     </div>
                   </div>
                   <span className="text-[10px] font-bold text-gray-400 uppercase rotate-45 md:rotate-0">{d.name.split(' ')[0]}</span>
@@ -137,7 +137,7 @@ export default function AdminDashboard() {
                     <p className="text-sm font-bold text-gray-900 truncate">{r.customerName}</p>
                     <p className="text-[10px] text-gray-500 uppercase tracking-widest">{r.fromAirport}</p>
                   </div>
-                  <p className="text-xs font-bold text-gray-400">${r.totalAmount}</p>
+                  <p className="text-xs font-bold text-gray-400">€{r.totalAmount}</p>
                 </div>
               ))
             )}

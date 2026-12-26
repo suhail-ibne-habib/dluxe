@@ -139,7 +139,7 @@ export default function ToursAdminPage() {
                           <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[8px] font-black uppercase tracking-widest rounded-full">Popular</span>
                         ) : null}
                       </div>
-                      <p className="text-[#ea580c] font-black text-2xl mt-2">${Number(tour.price || 0)}</p>
+                      <p className="text-[#ea580c] font-black text-2xl mt-2">€{Number(tour.price || 0)}</p>
                       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">
                         {tour.category} · {tour.duration || 'Flexible'} · {tour.totalBookings || 0} bookings
                       </p>
@@ -196,7 +196,7 @@ export default function ToursAdminPage() {
                   <input value={formData.duration} onChange={(e) => setFormData({ ...formData, duration: e.target.value })} placeholder="3 hours" className="w-full h-12 px-4 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-orange-500 outline-none font-bold" />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Price (USD)</label>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Price (EUR)</label>
                   <input required type="number" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} className="w-full h-12 px-4 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-orange-500 outline-none font-bold" />
                 </div>
               </div>

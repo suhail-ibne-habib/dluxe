@@ -4,6 +4,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { Search, MapPin } from "lucide-react";
 import Link from "next/link";
+import { resolveFlag } from "@/lib/flags";
 
 const popularDestinations = [
 
@@ -42,15 +43,9 @@ export default function LocationsPage() {
 
   const [searchQuery, setSearchQuery] = useState("");
 
-  const getFlagUrl = (iconStr) => {
-    if (!iconStr) return '';
-    if (iconStr.includes('/http')) return 'http' + iconStr.split('/http')[1];
-    return iconStr;
-  };
+  const getFlagUrl = (iconStr) => resolveFlag(iconStr).value;
 
-  const isUrl = (str) => {
-    return str?.startsWith('/') || str?.startsWith('http');
-  };
+  const isUrl = (str) => resolveFlag(str).kind === 'image';
 
   const cleanLink = (link) => {
     if (!link) return '';
@@ -157,7 +152,7 @@ export default function LocationsPage() {
                   {isUrl(country.flagIcon) ? (
                     <img src={getFlagUrl(country.flagIcon)} alt={country.countryName} className="h-5 w-auto object-contain shadow-sm rounded-sm" />
                   ) : (
-                    <span className="text-xl">{country.flagIcon}</span>
+                    <span className="text-xl">{getFlagUrl(country.flagIcon)}</span>
                   )}
                   <h3 className="text-lg font-bold text-[#0f172a]">{country.countryName}</h3>
                 </div>

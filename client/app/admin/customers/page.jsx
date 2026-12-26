@@ -90,7 +90,7 @@ export default function CustomersAdmin() {
       header: 'Total Value',
       cell: ({ row }) => (
         <span className="font-medium text-gray-900">
-          ${row.original.totalSpent?.toLocaleString()}
+          €{row.original.totalSpent?.toLocaleString()}
         </span>
       )
     },
@@ -187,7 +187,7 @@ export default function CustomersAdmin() {
               <div className="grid grid-cols-3 gap-4">
                 <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100">
                   <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total spent</p>
-                  <p className="text-2xl font-bold text-gray-900 mt-1">${selectedCustomer.totalSpent?.toLocaleString()}</p>
+                  <p className="text-2xl font-bold text-gray-900 mt-1">€{selectedCustomer.totalSpent?.toLocaleString()}</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100">
                   <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Bookings</p>
@@ -247,7 +247,7 @@ export default function CustomersAdmin() {
                           </div>
                           <div className="flex items-center gap-2 text-gray-900 font-bold">
                             <CreditCard className="h-4 w-4 text-gray-400" />
-                            ${booking.totalAmount?.toLocaleString()}
+                            €{booking.totalAmount?.toLocaleString()}
                           </div>
                         </div>
                       </div>

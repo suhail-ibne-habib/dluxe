@@ -8,6 +8,7 @@ import ImageUploader from '@/components/ui/ImageUploader';
 import Skeleton from '@/components/ui/Skeleton';
 import { adminGet, adminMutate } from '@/lib/admin-api';
 import { queryKeys } from '@/lib/query-keys';
+import { formatMoney } from '@/lib/currency';
 
 export default function PackagesAdmin() {
   const queryClient = useQueryClient();
@@ -94,7 +95,7 @@ export default function PackagesAdmin() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const method = editingPackage ? 'PATCH' : 'POST';
+    const method = editingPackage ? 'PUT' : 'POST';
     const url = editingPackage ? `/api/packages/${editingPackage._id}` : '/api/packages';
 
     const submissionData = {
@@ -162,12 +163,12 @@ export default function PackagesAdmin() {
                     )}
                   </div>
                   <p className="text-[#ea580c] font-black text-3xl mt-2 tracking-tighter">
-                    <span className="text-sm font-bold text-gray-400 mr-1 uppercase">USD</span> ${p.basePrice}
+                    {formatMoney(p.basePrice, { withCode: true })}
                   </p>
                   <div className="mt-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
                     <span>{p.totalOrders || 0} Orders</span>
                     <span>•</span>
-                    <span className="text-gray-500">${Number(p.totalRevenue || 0).toLocaleString()} Rev</span>
+                    <span className="text-gray-500">{formatMoney(p.totalRevenue || 0)} Rev</span>
                   </div>
                 </div>
                 <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -230,7 +231,7 @@ export default function PackagesAdmin() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Base Price (USD)</label>
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Base Price (EUR)</label>
                     <input
                       required
                       type="number"

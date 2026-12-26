@@ -22,17 +22,11 @@ export default function AirportSearchField({ selectedAirport, onSelect }) {
   const locations = useMemo(() => {
     const flattened = [];
     (Array.isArray(locationsData) ? locationsData : []).forEach((country) => {
-      let flagUrl = country.flagIcon || "";
-      if (flagUrl.includes("http")) {
-        flagUrl = flagUrl.substring(flagUrl.indexOf("http"));
-      } else if (flagUrl) {
-        flagUrl = `https://skyvipservices.com${flagUrl}`;
-      }
       (country.airports || []).forEach((apt) => {
         flattened.push({
           ...apt,
           countryName: country.countryName,
-          flagIcon: flagUrl,
+          flagIcon: country.flagIcon || "",
         });
       });
     });
