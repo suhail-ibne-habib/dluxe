@@ -1,7 +1,26 @@
 require('dotenv').config();
 const { connectMongo } = require('../config/mongo');
 const { initAuth, getAuth } = require('../auth');
-const { Package, Location, Airport, Setting, Testimonial } = require('../models');
+const {
+  Package,
+  Location,
+  Airport,
+  Setting,
+  Testimonial,
+  CarServiceVehicle,
+  RentalCar,
+  RentalLocation,
+  Tour,
+  Airline,
+} = require('../models');
+const {
+  sampleFleet,
+  sampleRentalCars,
+  sampleRentalLocations,
+  sampleTours,
+  sampleAirlines,
+  seedIfEmpty,
+} = require('../data/sampleCatalog');
 
 async function seed() {
   const { client, db } = await connectMongo();
@@ -115,6 +134,12 @@ async function seed() {
       isPublished: true,
     });
   }
+
+  await seedIfEmpty(CarServiceVehicle, 'car service fleet', sampleFleet);
+  await seedIfEmpty(RentalCar, 'rental cars', sampleRentalCars);
+  await seedIfEmpty(RentalLocation, 'rental locations', sampleRentalLocations);
+  await seedIfEmpty(Tour, 'tours', sampleTours);
+  await seedIfEmpty(Airline, 'airlines', sampleAirlines);
 
   console.log('Seed complete.');
   console.log(`Admin login: ${adminEmail} / ${adminPassword}`);
