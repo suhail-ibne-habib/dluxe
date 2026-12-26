@@ -79,6 +79,10 @@ export default function Footer() {
       {/* Bottom Banner */}
       <div className="max-w-7xl mx-auto px-4 md:px-12 mt-16 pt-8 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-4">
         <p className="text-xs text-gray-500">© 2026 D'LUXE Concierge. All rights reserved.</p>
+        <div className="flex items-center gap-4 text-xs">
+          <Link href="/terms" className="hover:text-[#ea580c] transition-colors">Terms &amp; Conditions</Link>
+          <Link href="/privacy" className="hover:text-[#ea580c] transition-colors">Privacy Policy</Link>
+        </div>
         <div className="flex gap-4">
           <div className="w-8 h-5 bg-gray-800 rounded flex items-center justify-center text-[10px] font-bold">VISA</div>
           <div className="w-8 h-5 bg-gray-800 rounded flex items-center justify-center text-[10px] font-bold">MC</div>

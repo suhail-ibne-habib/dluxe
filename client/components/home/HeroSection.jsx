@@ -31,7 +31,7 @@ export default function HeroSection() {
   }, { scope: container });
 
   return (
-    <header ref={container} className="relative w-full min-h-screen md:[@media(min-height:800px)]:min-h-0 md:[@media(min-height:800px)]:h-[80vh] flex items-center bg-gray-900 py-32 md:py-0 overflow-hidden">
+    <header ref={container} className="relative w-full min-h-screen flex items-center bg-gray-900 pt-32 pb-12 md:pt-36 md:pb-16 overflow-x-hidden">
       <div className="absolute inset-0 z-0">
         <img 
           src="https://images.unsplash.com/photo-1540962351504-03099e0a754b?q=80&w=2600&auto=format&fit=crop" 
@@ -41,7 +41,7 @@ export default function HeroSection() {
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent"></div>
       </div>
 
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 md:px-12 flex flex-col md:flex-row justify-between items-center gap-12 mt-24 md:mt-16">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 md:px-12 flex flex-col lg:flex-row justify-between items-center lg:items-start gap-10 lg:gap-12">
         <div className="max-w-xl text-white">
           <span className="hero-text-anim inline-block px-3 py-1 bg-white/10 rounded-full text-xs font-semibold tracking-wider text-[#ea580c] mb-6 backdrop-blur-sm uppercase">World Class Travel</span>
           <h1 className="hero-text-anim text-5xl md:text-7xl font-extrabold leading-tight mb-6">
@@ -60,7 +60,7 @@ export default function HeroSection() {
           </div>
         </div>
 
-        <div className="hero-form-anim w-full md:w-auto">
+        <div className="hero-form-anim w-full max-w-lg lg:w-[480px] lg:max-w-none shrink-0">
           <HeroBookingForm />
         </div>
       </div>

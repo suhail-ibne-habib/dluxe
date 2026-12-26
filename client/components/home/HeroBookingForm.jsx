@@ -130,7 +130,7 @@ export default function HeroBookingForm() {
   };
 
   return (
-    <div className="w-full max-w-md bg-white rounded-xl shadow-2xl p-8 [@media(max-height:800px)]:p-5 text-[#0f172a] border border-gray-100">
+    <div className="w-full bg-white rounded-xl shadow-2xl p-6 sm:p-8 [@media(max-height:800px)]:p-5 text-[#0f172a] border border-gray-100">
       <div className="mb-6 [@media(max-height:800px)]:mb-3">
         <h3 className="text-2xl [@media(max-height:800px)]:text-xl font-black text-gray-900 tracking-tight">Reserve Experience</h3>
         <p className="text-gray-400 text-sm [@media(max-height:800px)]:text-xs mt-1">Book VIP airport services in seconds.</p>

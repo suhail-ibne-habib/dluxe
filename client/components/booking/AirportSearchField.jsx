@@ -88,6 +88,7 @@ export default function AirportSearchField({ selectedAirport, onSelect }) {
         type="text"
         placeholder="Select airport of service"
         value={isDropdownOpen ? searchQuery : selectedAirport}
+        title={selectedAirport || "Select airport of service"}
         onFocus={() => {
           setSearchQuery("");
           setIsDropdownOpen(true);
@@ -107,7 +108,7 @@ export default function AirportSearchField({ selectedAirport, onSelect }) {
           setIsDropdownOpen(false);
           setSearchQuery("");
         }, 200)}
-        className={`w-full bg-white border-2 text-gray-900 rounded-lg pl-11 pr-4 py-3 text-sm focus:outline-none shadow-sm transition-colors ${isDropdownOpen ? 'border-[#2a3bb1]' : 'border-gray-200'}`}
+        className={`w-full bg-white border-2 text-gray-900 rounded-lg pl-11 pr-3 py-3 text-[13px] focus:outline-none shadow-sm transition-colors ${isDropdownOpen ? 'border-[#2a3bb1]' : 'border-gray-200'}`}
       />
       {isDropdownOpen && filteredAirports.length > 0 && (
         <ul className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-2xl max-h-64 overflow-y-auto py-2">

@@ -84,12 +84,18 @@ export default function BookingDetails({
 
   useEffect(() => {
     if (packages.length === 0) return;
-    if (packages.find((p) => p.name === activeService)) return;
-    const matched = matchPackage(packages, requestedService || activeService);
-    if (matched) {
-      setActiveService(matched.name);
-      return;
+
+    if (requestedService) {
+      const matched = matchPackage(packages, requestedService);
+      if (matched) {
+        if (activeService !== matched.name && !packages.find((p) => p.name === activeService)) {
+          setActiveService(matched.name);
+        }
+        return;
+      }
     }
+
+    if (packages.find((p) => p.name === activeService)) return;
     if (!requestedService) {
       setActiveService(packages[0].name);
     }

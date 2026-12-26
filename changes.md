@@ -50,6 +50,13 @@ Deploy note: client and API both need to be redeployed. Then save the D'LUXE ema
 - [x] Stop loading airport flags from the other company's site
 - [x] Change remaining admin/public USD labels to EUR
 
+## Follow-up (27 Dec)
+
+- [x] Step 5 Terms & Conditions and Privacy Policy are links, with `/terms` and `/privacy` pages
+- [x] Our Services / homepage Check Price now keep the selected VIP package instead of falling back to Meet & Greet
+- [x] Homepage booking form sits below the navbar, with a stable width so the airport name is readable
+- [x] Booking submit uses the same API origin as the site rewrites
+
 ## Notes
 
 - VIP booking now asks one-way / roundtrip, same as charter.

@@ -60,11 +60,12 @@ function BookingContent() {
   const [tripType, setTripType] = useState('one-way');
   const [serviceDirection, setServiceDirection] = useState('Arrival');
   const [activeService, setActiveService] = useState('');
-  const [requestedService, setRequestedService] = useState('');
+  const [requestedService, setRequestedService] = useState(searchParams.get('service') || '');
   const [stepError, setStepError] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const hydratedRef = useRef(false);
+  const appliedServiceParamRef = useRef(null);
 
   const methods = useForm({
     resolver: zodResolver(bookingSchema),
@@ -167,13 +168,22 @@ function BookingContent() {
 
     if (availablePackages.length > 0) {
       const matched = matchPackage(availablePackages, serviceParam);
-      if (matched) {
-        setActiveService((current) => current || matched.name);
+      if (matched && appliedServiceParamRef.current !== serviceParam) {
+        appliedServiceParamRef.current = serviceParam;
+        setActiveService(matched.name);
       } else if (!serviceParam) {
         setActiveService((current) => current || availablePackages[0].name);
       }
     }
   }, [searchParams, methods, availablePackages]);
+
+  const handleSelectService = (name) => {
+    setActiveService(name);
+    appliedServiceParamRef.current = name;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('service', name);
+    router.replace(`/booking?${params.toString()}`, { scroll: false });
+  };
 
   const validateStepOne = () => {
     if (!airport) {
@@ -322,7 +332,7 @@ function BookingContent() {
                   setServiceDirection={setServiceDirection}
                   passengers={passengers.toString()}
                   activeService={activeService}
-                  setActiveService={setActiveService}
+                  setActiveService={handleSelectService}
                   requestedService={requestedService}
                   stepError={stepError}
                 />

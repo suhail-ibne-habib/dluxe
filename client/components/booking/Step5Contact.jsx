@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { useFormContext } from 'react-hook-form';
 import { formatMoney } from '@/lib/currency';
 
@@ -120,17 +121,28 @@ export default function Step5Contact({
         </dl>
       </div>
 
-      <label className="flex items-start gap-3 cursor-pointer">
+      <div className="flex items-start gap-3">
         <input
+          id="accept-terms"
           type="checkbox"
           checked={acceptedTerms}
           onChange={(e) => setAcceptedTerms(e.target.checked)}
           className="mt-1 w-5 h-5 border-gray-300 rounded text-[#2a3bb1] focus:ring-[#2a3bb1]"
         />
-        <span className="text-sm text-gray-600">
-          I agree with D&apos;LUXE Terms &amp; Conditions and Privacy Policy.
-        </span>
-      </label>
+        <p className="text-sm text-gray-600">
+          <label htmlFor="accept-terms" className="cursor-pointer">
+            I agree with D&apos;LUXE{" "}
+          </label>
+          <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2a3bb1] underline underline-offset-2">
+            Terms &amp; Conditions
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2a3bb1] underline underline-offset-2">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+      </div>
       {stepError ? <p className="text-sm font-semibold text-red-600">{stepError}</p> : null}
 
       <button 

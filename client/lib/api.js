@@ -1,9 +1,18 @@
 import { normalizeUrl } from '@/lib/normalize-url';
 
-export const API_BASE_URL = normalizeUrl(process.env.NEXT_PUBLIC_API_URL, 'http://localhost:5000/api');
+function getApiBaseUrl() {
+  // Server actions run on the Next.js host and should call the same API origin
+  // used by rewrites, not a public URL baked in at build time.
+  if (typeof window === 'undefined' && process.env.API_ORIGIN) {
+    return normalizeUrl(process.env.API_ORIGIN, 'http://localhost:5000');
+  }
+  return normalizeUrl(process.env.NEXT_PUBLIC_API_URL, 'http://localhost:5000/api');
+}
+
+export const API_BASE_URL = getApiBaseUrl();
 
 function resolveUrl(endpoint) {
-  const base = API_BASE_URL.replace(/\/$/, '');
+  const base = getApiBaseUrl().replace(/\/$/, '');
   const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   // Support both ".../api" base and bare origin
   if (base.endsWith('/api')) {
