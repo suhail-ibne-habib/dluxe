@@ -12,7 +12,7 @@ import { formatMoney } from '@/lib/currency';
 
 export default function PackagesAdmin() {
   const queryClient = useQueryClient();
-  const { data: packages = [], isPending: loading } = useQuery({
+  const { data: packages = [], isPending: loading, isError, error, refetch } = useQuery({
     queryKey: queryKeys.packages.all,
     queryFn: () => adminGet('/api/packages'),
   });
@@ -127,6 +127,19 @@ export default function PackagesAdmin() {
         </button>
       </div>
 
+      {isError ? (
+        <div className="rounded-3xl border border-red-100 bg-red-50 px-6 py-8 text-red-700">
+          <p className="font-bold">Could not load service packages.</p>
+          <p className="mt-1 text-sm">{error?.message || 'The packages request failed.'}</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="mt-4 rounded-xl bg-gray-900 px-4 py-2 text-sm font-bold text-white hover:bg-orange-600"
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {loading ? (
           Array.from({ length: 6 }).map((_, i) => (
@@ -203,6 +216,7 @@ export default function PackagesAdmin() {
           </div>
         ))}
       </div>
+      )}
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[100] p-4">

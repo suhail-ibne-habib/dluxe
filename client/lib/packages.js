@@ -4,6 +4,23 @@ export function parsePassengerCount(value) {
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
+export function isRoundTrip(tripType) {
+  const value = String(tripType || "").toLowerCase();
+  return value === "round-trip" || value === "roundtrip" || value === "round trip";
+}
+
+export function tripMultiplier(tripType) {
+  return isRoundTrip(tripType) ? 2 : 1;
+}
+
+export function passengerRate(unitPrice, tripType) {
+  return (Number(unitPrice) || 0) * tripMultiplier(tripType);
+}
+
+export function bookingTotal(unitPrice, passengers, tripType) {
+  return passengerRate(unitPrice, tripType) * parsePassengerCount(passengers);
+}
+
 export function matchPackage(packages, requestedName) {
   const list = Array.isArray(packages) ? packages : [];
   const needle = String(requestedName || "").trim().toLowerCase();

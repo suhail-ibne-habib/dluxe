@@ -9,7 +9,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { publicGet } from "@/lib/public-api";
 import { formatMoney } from "@/lib/currency";
 import { earliestBookableISO } from "@/lib/booking-dates";
-import { matchPackage } from "@/lib/packages";
+import { bookingTotal, matchPackage, passengerRate } from "@/lib/packages";
 
 const DIRECTIONS = ["Arrival", "Connection", "Departure"];
 
@@ -132,8 +132,8 @@ export default function BookingDetails({
         </div>
       }
     >
-      <div className="flex flex-col gap-6">
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="flex flex-col gap-4">
+        <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="md:col-span-2">
             <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Airport</label>
             <div className="mt-2">
@@ -235,26 +235,15 @@ export default function BookingDetails({
           ) : null}
         </div>
 
-        <div className="bg-[#f3f4f6] rounded-xl p-8 text-center flex flex-col gap-4 shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] border border-gray-100/50">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#1f2937]">
-            {serviceDirection} {airport || "Select an airport"}
-          </h2>
-          <div className="flex justify-center items-center gap-6 text-sm font-semibold text-gray-600 flex-wrap">
-            <span>{date || "Select a date"}</span>
-            {tripType === "round-trip" ? <span>Return {returnDate || "—"}</span> : <span>One way</span>}
-            <span>
-              {passengerCount} {passengerCount === 1 ? "Adult" : "Adults"}
-            </span>
-          </div>
-        </div>
-
         {missingRequested ? (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm font-semibold text-amber-800">
             {requestedService} is not in the current package list. Choose another service or add {requestedService} in Admin → Packages.
           </div>
         ) : null}
 
-        <div className="flex flex-wrap gap-4 mt-2">
+        <div>
+          <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Select package</p>
+          <div className="flex flex-wrap gap-3">
           {packages.map((p) => (
             <button
               key={p._id || p.id}
@@ -270,11 +259,25 @@ export default function BookingDetails({
               <div className="text-left pt-1">
                 <h4 className="font-bold text-gray-900 mb-1">{p.name}</h4>
                 <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">
-                  Total {formatMoney(getComputedPrice(p) * passengerCount, { withCode: true })}
+                  Total {formatMoney(bookingTotal(getComputedPrice(p), passengerCount, tripType), { withCode: true })}
                 </p>
               </div>
             </button>
           ))}
+          </div>
+        </div>
+
+        <div className="bg-[#f3f4f6] rounded-xl px-5 py-4 text-center flex flex-col gap-2 shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] border border-gray-100/50">
+          <h2 className="text-xl md:text-2xl font-bold text-[#1f2937]">
+            {serviceDirection} {airport || "Select an airport"}
+          </h2>
+          <div className="flex justify-center items-center gap-6 text-sm font-semibold text-gray-600 flex-wrap">
+            <span>{date || "Select a date"}</span>
+            {tripType === "round-trip" ? <span>Return {returnDate || "—"}</span> : <span>One way</span>}
+            <span>
+              {passengerCount} {passengerCount === 1 ? "Adult" : "Adults"}
+            </span>
+          </div>
         </div>
 
         {airportNote && (
@@ -303,10 +306,11 @@ export default function BookingDetails({
                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Total package price</p>
                 <div className="flex flex-col gap-1">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-gray-900">{formatMoney(getComputedPrice(selectedPkg) * passengerCount, { withCode: true })}</span>
+                    <span className="text-4xl font-black text-gray-900">{formatMoney(bookingTotal(getComputedPrice(selectedPkg), passengerCount, tripType), { withCode: true })}</span>
                   </div>
                   <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
-                    {passengerCount} {passengerCount === 1 ? "Passenger" : "Passengers"} (@ {formatMoney(getComputedPrice(selectedPkg))})
+                    {passengerCount} {passengerCount === 1 ? "Passenger" : "Passengers"} (@ {formatMoney(passengerRate(getComputedPrice(selectedPkg), tripType))})
+                    {tripType === "round-trip" ? " · Roundtrip" : ""}
                   </p>
                 </div>
               </div>

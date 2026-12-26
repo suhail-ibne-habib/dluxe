@@ -5,6 +5,7 @@ const { Reservation, Location, Package, Airport, withId } = require('../models')
 const { requireAdmin, requireAuth, getSessionFromRequest } = require('../middleware/requireAuth');
 const { publicWriteLimiter } = require('../middleware/rateLimit');
 const { sendError } = require('../utils/httpError');
+const { bookingTotal, isRoundTrip, parsePassengerCount } = require('../utils/bookingPrice');
 const { getAuth } = require('../auth');
 
 const SERVICE_LEVELS = new Set(['Standard', 'Premium', 'VIP']);
@@ -26,7 +27,7 @@ async function formatReservation(doc) {
   };
 }
 
-async function resolveTotalAmount(packageId, fromLocationId, fromAirport) {
+async function resolveTotalAmount(packageId, fromLocationId, fromAirport, passengers, tripType) {
   if (!packageId) return 0;
 
   const pkg = await Package.findById(packageId);
@@ -59,7 +60,7 @@ async function resolveTotalAmount(packageId, fromLocationId, fromAirport) {
     }
   }
 
-  return amount;
+  return bookingTotal(amount, passengers, tripType);
 }
 
 async function ensureCustomerAccount({ name, email, phone }) {
@@ -157,13 +158,21 @@ router.post('/', publicWriteLimiter, async (req, res) => {
     }
 
     const tripType = String(data.tripType || data.trip_type || 'one-way').toLowerCase();
-    const isRoundTrip = tripType === 'round-trip' || tripType === 'roundtrip' || tripType === 'round trip';
-    if (isRoundTrip && !data.returnDate && !data.return_date) {
+    const roundTrip = isRoundTrip(tripType);
+    if (roundTrip && !data.returnDate && !data.return_date) {
       return res.status(400).json({ message: 'returnDate is required for round trip' });
     }
 
+    const passengers = parsePassengerCount(data.passengers);
+
     // Never trust client-supplied price/status/paymentStatus on public create.
-    const totalAmount = await resolveTotalAmount(packageId, fromLocationId, fromAirport);
+    const totalAmount = await resolveTotalAmount(
+      packageId,
+      fromLocationId,
+      fromAirport,
+      passengers,
+      roundTrip ? 'round-trip' : 'one-way'
+    );
 
     const customerName =
       data.customerName || data.customer_name || 'Guest User';
@@ -181,10 +190,10 @@ router.post('/', publicWriteLimiter, async (req, res) => {
       toLocationId: data.toLocationId || data.toLocation || data.to_location_id || null,
       toAirport: data.toAirport || data.to_airport || null,
       departureDate: data.departureDate || data.departure_date,
-      returnDate: isRoundTrip ? data.returnDate || data.return_date : null,
-      tripType: isRoundTrip ? 'round-trip' : 'one-way',
+      returnDate: roundTrip ? data.returnDate || data.return_date : null,
+      tripType: roundTrip ? 'round-trip' : 'one-way',
       serviceDirection: data.serviceDirection || data.service_direction || 'Arrival',
-      passengers: data.passengers || 1,
+      passengers,
       serviceLevel,
       packageId,
       totalAmount,

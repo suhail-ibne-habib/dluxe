@@ -20,16 +20,32 @@ async function attachStats(pkg) {
   };
 }
 
+async function getOptionalSession(req) {
+  try {
+    return await getSessionFromRequest(req);
+  } catch (error) {
+    console.error('Package session lookup failed:', error);
+    return null;
+  }
+}
+
+async function presentPackages(packages, isAdmin) {
+  const plain = packages.map((pkg) => withId(pkg));
+  if (!isAdmin) return plain;
+  try {
+    return await Promise.all(packages.map(attachStats));
+  } catch (error) {
+    console.error('Package stats lookup failed:', error);
+    return plain;
+  }
+}
+
 router.get('/', async (req, res) => {
   try {
-    const session = await getSessionFromRequest(req);
+    const session = await getOptionalSession(req);
     const isAdmin = session?.user?.role === 'admin';
     const packages = await Package.find().sort({ rankOrder: 1 });
-    if (isAdmin) {
-      res.json(await Promise.all(packages.map(attachStats)));
-    } else {
-      res.json(packages.map((pkg) => withId(pkg)));
-    }
+    res.json(await presentPackages(packages, isAdmin));
   } catch (error) {
     sendError(res, 500, 'Server error', error);
   }
@@ -37,11 +53,12 @@ router.get('/', async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   try {
-    const session = await getSessionFromRequest(req);
+    const session = await getOptionalSession(req);
     const isAdmin = session?.user?.role === 'admin';
     const pkg = await Package.findById(req.params.id);
     if (!pkg) return res.status(404).json({ message: 'Package not found' });
-    res.json(isAdmin ? await attachStats(pkg) : withId(pkg));
+    const [presented] = await presentPackages([pkg], isAdmin);
+    res.json(presented);
   } catch (error) {
     sendError(res, 500, 'Server error', error);
   }

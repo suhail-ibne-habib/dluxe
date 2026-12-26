@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query-keys';
 import { publicGet } from '@/lib/public-api';
 import { formatMoney } from '@/lib/currency';
+import { bookingTotal, passengerRate } from '@/lib/packages';
 
 export default function QuoteSidebar({
   airport,
@@ -31,9 +32,9 @@ export default function QuoteSidebar({
 
   const waLink = phoneNumber ? `https://wa.me/${phoneNumber.replace('+', '')}` : '#';
 
-  const price = unitPrice || selectedPkg?.basePrice || 474;
+  const price = passengerRate(unitPrice || selectedPkg?.basePrice || 474, tripType);
   const count = parseInt(passengers || '1');
-  const total = price * count;
+  const total = bookingTotal(unitPrice || selectedPkg?.basePrice || 474, count, tripType);
 
   return (
     <div className="flex flex-col gap-6">

@@ -20,7 +20,7 @@ import Step5Contact from '@/components/booking/Step5Contact';
 import { submitBooking } from '@/app/actions/booking';
 import { queryKeys } from '@/lib/query-keys';
 import { publicGet } from '@/lib/public-api';
-import { matchPackage, parsePassengerCount } from '@/lib/packages';
+import { bookingTotal, matchPackage, parsePassengerCount } from '@/lib/packages';
 
 const bookingSchema = z.object({
   airline: z.string().min(1, 'Airline is required'),
@@ -278,7 +278,7 @@ function BookingContent() {
       serviceType: activeService,
       packageId: selectedPkg?._id || selectedPkg?.id,
       pricePerPassenger: unitPrice,
-      totalPrice: unitPrice * parseInt(passengers, 10)
+      totalPrice: bookingTotal(unitPrice, passengers, tripType)
     };
 
     try {
@@ -303,7 +303,7 @@ function BookingContent() {
       <ProgressBar currentStep={currentStep} />
 
       <FormProvider {...methods}>
-        <main className="max-w-7xl mx-auto px-4 md:px-12 py-10 flex flex-col lg:flex-row gap-8">
+        <main className="max-w-7xl mx-auto px-4 md:px-12 py-6 flex flex-col lg:flex-row gap-8">
           <div className="lg:w-2/3">
             {currentStep > 1 && (
               <button

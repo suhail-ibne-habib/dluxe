@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchPackage, parsePassengerCount } from "./packages";
+import { bookingTotal, matchPackage, parsePassengerCount, passengerRate } from "./packages";
 
 const packages = [
   { name: "VIP Meet & Greet" },
@@ -26,5 +26,18 @@ describe("parsePassengerCount", () => {
   it("reads a leading passenger number from search text", () => {
     expect(parsePassengerCount("3 adults")).toBe(3);
     expect(parsePassengerCount("1 adult • no children")).toBe(1);
+  });
+});
+
+describe("bookingTotal", () => {
+  it("keeps one-way totals as unit price times passengers", () => {
+    expect(passengerRate(395, "one-way")).toBe(395);
+    expect(bookingTotal(395, 2, "one-way")).toBe(790);
+  });
+
+  it("doubles the package price for roundtrip, then multiplies by passengers", () => {
+    expect(passengerRate(395, "round-trip")).toBe(790);
+    expect(bookingTotal(395, 1, "round-trip")).toBe(790);
+    expect(bookingTotal(395, 3, "roundtrip")).toBe(2370);
   });
 });

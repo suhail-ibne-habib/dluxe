@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useFormContext } from 'react-hook-form';
 import { formatMoney } from '@/lib/currency';
+import { bookingTotal } from '@/lib/packages';
 
 export default function Step5Contact({
   airport,
@@ -20,7 +21,7 @@ export default function Step5Contact({
   
   const isSameAsPassenger = watch('sameAsPassenger') || false;
   const count = parseInt(passengers || 1, 10) || 1;
-  const total = (Number(unitPrice) || 0) * count;
+  const total = bookingTotal(unitPrice, count, tripType);
 
   return (
     <div className="bg-white rounded-xl border border-gray-100 p-8 shadow-sm flex flex-col gap-6 w-full">
